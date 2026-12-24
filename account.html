@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>حسابي | حياك</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:#f5f7f9;color:#14202b;line-height:1.7;padding:12px}
+.box{background:#fff;border-radius:16px;padding:18px;margin:12px auto;max-width:640px;box-shadow:0 2px 12px rgba(20,32,43,.07)}
+input,select,textarea,button{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border:1px solid #e4e9ee;border-radius:12px;font:600 15px Cairo,Tahoma,sans-serif}
+button{background:#0a7d4f;color:#fff;border:0;cursor:pointer}button.alt{background:#eef2f5;color:#14202b}
+h2,h3{margin:4px 0;color:#06573a}a{color:#0a7d4f;font-weight:700}
+.note{background:#fff6dd;border-radius:10px;padding:10px}.row{border-top:1px solid #e4e9ee;padding:10px 0}
+label{display:block;margin-top:6px}small{color:#667585}
+</style></head><body>
+<div class="box"><a href="index.html">→ العودة إلى حياك</a></div>
+
+<form class="box" id="login">
+  <h2>حساب الشركاء</h2>
+  <input id="em" type="email" required placeholder="البريد الإلكتروني">
+  <input id="pw" type="password" required minlength="8" placeholder="كلمة المرور (8 أحرف على الأقل)">
+  <button>تسجيل الدخول</button>
+  <button type="button" class="alt" id="signup">إنشاء حساب جديد</button>
+  <button type="button" class="alt" id="reset">نسيت كلمة المرور</button>
+  <div id="amsg"></div>
+</form>
+
+<div id="app" hidden>
+  <div class="box note" id="state"></div>
+  <form class="box" id="pf">
+    <h3>بيانات صفحتك</h3>
+    <select id="type"></select>
+    <input id="name" required maxlength="80" placeholder="الاسم أو اسم النشاط">
+    <input id="phone" required type="tel" maxlength="20" placeholder="رقم الموبايل (لفريق حياك فقط)">
+    <input id="pcity" maxlength="60" placeholder="المحافظة / المنطقة">
+    <textarea id="bio" rows="3" maxlength="600" placeholder="نبذة عنك وعن خبرتك"></textarea>
+    <label>الصورة الشخصية أو الشعار<input id="photo" type="file" accept="image/*"></label>
+    <label>صورة الغلاف<input id="cover" type="file" accept="image/*"></label>
+    <button id="pbtn">حفظ وإرسال للمراجعة</button>
+    <small>أي تعديل على الصفحة يعيدها للمراجعة.</small>
+  </form>
+  <form class="box" id="lf" hidden>
+    <h3>إضافة عمل أو خدمة</h3>
+    <input type="hidden" id="lid">
+    <select id="cat"></select><select id="sub"></select>
+    <input id="title" required maxlength="120" placeholder="العنوان">
+    <input id="price" maxlength="60" placeholder="السعر (اختياري)">
+    <input id="city" maxlength="60" placeholder="المحافظة / المنطقة">
+    <textarea id="desc" rows="4" maxlength="2000" placeholder="التفاصيل"></textarea>
+    <label>الصور (حتى 8)<input id="files" type="file" accept="image/*" multiple></label>
+    <button id="lbtn">إرسال للمراجعة</button>
+  </form>
+  <div class="box" id="mine" hidden><h3>أعمالك</h3><div id="list"></div></div>
+  <div class="box"><button class="alt" id="out">تسجيل الخروج</button></div>
+</div>
+
+<script type="module">
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {collection,query,where,getDocs,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {app,db,$,esc,upload,CATS,catOptions,subOptions,TYPES} from "./common.js";
+const auth=getAuth(app); let me=null,prof=null,list=[];
+$('type').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('cat').innerHTML=catOptions(); const subs=()=>$('sub').innerHTML=subOptions($('cat').value); $('cat').onchange=subs; subs();
+
+const fail=e=>$('amsg').textContent={'auth/email-already-in-use':'هذا البريد مسجل بالفعل','auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/weak-password':'كلمة المرور ضعيفة','auth/invalid-email':'البريد غير صحيح'}[e.code]||'حدث خطأ، حاول مرة أخرى';
+$('login').onsubmit=e=>{e.preventDefault();signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(fail);};
+$('signup').onclick=()=>{if($('login').reportValidity())createUserWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(fail);};
+$('reset').onclick=()=>sendPasswordResetEmail(auth,$('em').value).then(()=>$('amsg').textContent='أرسلنا رابط التغيير إلى بريدك').catch(fail);
+$('out').onclick=()=>signOut(auth).then(()=>location.reload());
+onAuthStateChanged(auth,async u=>{me=u;$('login').hidden=!!u;$('app').hidden=!u;if(u)await load().catch(()=>$('state').textContent='تعذر تحميل بياناتك.');});
+
+async function load(){
+  const [p,pr]=await Promise.all([getDoc(doc(db,'providers',me.uid)),getDoc(doc(db,'private',me.uid))]);
+  prof=p.exists()?p.data():null;
+  if(prof){['type','name','bio'].forEach(k=>$(k).value=prof[k]||'');$('pcity').value=prof.city||'';}
+  if(pr.exists())$('phone').value=pr.data().phone||'';
+  $('state').innerHTML=!prof?'أكمل بيانات صفحتك لتبدأ.':prof.approved?`صفحتك منشورة: <a href="index.html?p=${me.uid}">عرض الصفحة</a>`:'صفحتك قيد المراجعة. يمكنك إضافة أعمالك الآن.';
+  $('lf').hidden=$('mine').hidden=!prof;
+  if(!prof)return;
+  const s=await getDocs(query(collection(db,'listings'),where('ownerId','==',me.uid)));
+  list=s.docs.map(d=>({id:d.id,...d.data()}));
+  $('list').innerHTML=list.map(x=>`<div class="row"><b>${esc(x.title)}</b><br><small>${x.active?'منشور':x.status==='rejected'?'مرفوض':x.status==='pending'?'قيد المراجعة':'مخفي'}</small>
+    <button class="alt" data-edit="${x.id}">تعديل</button><button class="alt" data-del="${x.id}">حذف</button></div>`).join('')||'<small>لم تضف أعمالاً بعد.</small>';
+}
+$('pf').onsubmit=async e=>{
+  e.preventDefault();$('pbtn').disabled=true;
+  try{
+    const f=async id=>$(id).files[0]?upload($(id).files[0]):(prof?.[id]||'');
+    await setDoc(doc(db,'private',me.uid),{phone:$('phone').value,email:me.email});
+    await setDoc(doc(db,'providers',me.uid),{type:$('type').value,name:$('name').value.trim(),city:$('pcity').value.trim(),bio:$('bio').value,photo:await f('photo'),cover:await f('cover'),approved:false,updatedAt:serverTimestamp()});
+    await load();
+  }catch(err){alert('تعذر الحفظ');}
+  $('pbtn').disabled=false;
+};
+$('lf').onsubmit=async e=>{
+  e.preventDefault();$('lbtn').disabled=true;
+  try{
+    const id=$('lid').value,old=list.find(x=>x.id===id);
+    const files=[...$('files').files].slice(0,8);
+    const imgs=files.length?await Promise.all(files.map(upload)):(old?.imgs||[]);
+    const o={ownerId:me.uid,providerName:prof.name,cat:$('cat').value,sub:$('sub').value,title:$('title').value.trim(),price:$('price').value,city:$('city').value.trim(),desc:$('desc').value,imgs,img:imgs[0]||'',active:false,status:'pending'};
+    if(id)await updateDoc(doc(db,'listings',id),o);else await addDoc(collection(db,'listings'),{...o,createdAt:serverTimestamp()});
+    $('lf').reset();$('lid').value='';subs();await load();
+  }catch(err){alert('تعذر الإرسال');}
+  $('lbtn').disabled=false;
+};
+$('list').onclick=async e=>{
+  const {edit,del}=e.target.dataset;
+  if(del&&confirm('حذف هذا العمل؟')){await deleteDoc(doc(db,'listings',del));await load();}
+  if(edit){const x=list.find(i=>i.id===edit);$('lid').value=edit;$('cat').value=x.cat;subs();['sub','title','price','city','desc'].forEach(k=>$(k).value=x[k]||'');$('lf').scrollIntoView();}
+};
+</script></body></html>

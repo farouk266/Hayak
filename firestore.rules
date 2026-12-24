@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function admin() { return request.auth != null && request.auth.token.email in ["farooq8153@gmail.com"]; }
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    function pendingMine() {
+      return me(request.resource.data.ownerId)
+        && request.resource.data.active == false
+        && request.resource.data.status == 'pending'
+        && !('phone' in request.resource.data)
+        && request.resource.data.providerName == get(/databases/$(db)/documents/providers/$(request.auth.uid)).data.name;
+    }
+
+    match /listings/{id} {
+      allow read: if resource.data.active == true || admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+      allow create: if admin() || pendingMine();
+      allow update: if admin() || (me(resource.data.ownerId) && pendingMine());
+      allow delete: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+    }
+    match /providers/{uid} {
+      allow get: if me(uid) || admin() || resource.data.approved == true;
+      allow list: if admin();
+      allow create, update: if admin() || (me(uid) && request.resource.data.approved == false);
+      allow delete: if admin();
+    }
+    match /private/{uid} {
+      allow read, write: if admin() || me(uid);
+    }
+    match /listing_private/{id} {
+      allow read, write: if admin();
+    }
+    match /requests/{id} {
+      allow create: if request.resource.data.status == 'new'
+        && request.resource.data.ref == id
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
+        && request.resource.data.details is string && request.resource.data.details.size() <= 1000
+        && request.resource.data.address is string && request.resource.data.address.size() <= 200
+        && request.resource.data.keys().hasOnly(['ref','status','name','phone','address','date','details','cat','sub','listingId','listingTitle','providerId','createdAt']);
+      allow read, update, delete: if admin();
+    }
+    match /loyalty/{id} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+    match /deals/{id} {
+      allow read, write: if admin();
+    }
+  }
+}

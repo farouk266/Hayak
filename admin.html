@@ -29,6 +29,9 @@ button.alt{background:#555;width:auto;padding:6px 12px}
 </div>
 
 <div id="app" style="display:none">
+  <div class="box"><h3>ملخص</h3><div id="stats"></div></div>
+  <div class="box"><h3>الطلبات</h3><div id="reqs"></div></div>
+  <div class="box"><h3>شركاء بانتظار المراجعة</h3><div id="provs"></div></div>
   <div class="box">
     <h3>إضافة / تعديل إعلان</h3>
     <input type="hidden" id="eid">
@@ -36,8 +39,9 @@ button.alt{background:#555;width:auto;padding:6px 12px}
       <option value="cars">سيارات</option>
       <option value="realestate">عقارات</option>
       <option value="medical">طبي</option>
-      <option value="students">طلبة</option>
+      <option value="students">طلبة</option><option value="home">حياك للمنزل</option><option value="care">حياك كير</option>
     </select>
+    <select id="sub"></select>
     <input id="title" placeholder="العنوان">
     <input id="price" placeholder="السعر">
     <input id="city" placeholder="المحافظة / المنطقة">
@@ -74,17 +78,19 @@ button.alt{background:#555;width:auto;padding:6px 12px}
       <option value="cars">سيارات</option>
       <option value="realestate">عقارات</option>
       <option value="medical">طبي</option>
-      <option value="students">طلبة</option>
+      <option value="students">طلبة</option><option value="home">حياك للمنزل</option><option value="care">حياك كير</option>
     </select>
     <div id="list"></div>
+    <button class="alt" style="width:100%" onclick="movePhones()">نقل أرقام الإعلانات القديمة لمكان خاص</button>
     <button class="alt" onclick="logout()">خروج</button>
   </div>
 </div>
 
 <script type="module">
+import {subOptions,catName} from "./common.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp,deleteField} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 /* ===== رفع الصور (Cloudinary - مجاني) =====
    املا القيمتين دول بعد ما تعمل حساب Cloudinary (الشرح في الشات).
@@ -106,7 +112,8 @@ const firebaseConfig = {
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let data=[], imgs=[];
+let data=[], imgs=[], phones={}, provs={}, privs={}, reqs=[];
+const subs=()=>$('sub').innerHTML=subOptions($('cat').value); $('cat').addEventListener('change',subs); subs();
 const canUpload=!!(CLOUD_NAME&&UPLOAD_PRESET);
 if(!canUpload){ $('upnote').style.display='block'; $('files').disabled=true; }
 
@@ -118,11 +125,24 @@ onAuthStateChanged(auth,u=>{
   if(u) load();
 });
 
+const all=async n=>(await getDocs(collection(db,n))).docs.map(d=>({id:d.id,...d.data()}));
+const ST={new:'جديد',confirmed:'مؤكد',done:'تم التنفيذ',cancelled:'ملغي'};
 async function load(){
-  const s=await getDocs(collection(db,'listings'));
-  data=s.docs.map(d=>({id:d.id,...d.data()}));
+  const [l,lp,pv,pr,rq]=await Promise.all(['listings','listing_private','providers','private','requests'].map(all));
+  data=l; phones=Object.fromEntries(lp.map(x=>[x.id,x.phone])); provs=Object.fromEntries(pv.map(x=>[x.id,x])); privs=Object.fromEntries(pr.map(x=>[x.id,x]));
+  reqs=rq.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  const waiting=pv.filter(x=>!x.approved);
+  $('stats').innerHTML=`طلبات جديدة: <b>${rq.filter(x=>x.status==='new').length}</b> | مؤكدة: <b>${rq.filter(x=>x.status==='confirmed').length}</b> | تم تنفيذها: <b>${rq.filter(x=>x.status==='done').length}</b><br>إعلانات بانتظار المراجعة: <b>${l.filter(x=>x.status==='pending').length}</b> | شركاء: <b>${waiting.length}</b>`;
+  $('provs').innerHTML=waiting.map(x=>`<div class="item"><b>${esc(x.name)}</b> (${esc(x.type)}) - ${esc(x.city)}<br><small>${esc(privs[x.id]?.phone)} | ${esc(privs[x.id]?.email)}</small><br><small>${esc(x.bio)}</small><br>
+    ${[x.photo,x.cover].filter(u=>/^https:/i.test(u||'')).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">صورة</a> `).join('')}<button class="alt" onclick="approveProv('${esc(x.id)}')">اعتماد</button></div>`).join('')||'لا يوجد';
+  $('reqs').innerHTML=reqs.map(x=>`<div class="item"><b>${esc(x.ref)}</b> - ${esc(x.name)} - <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a><br>
+    <small>${esc(catName(x.cat))} ${esc(x.sub)} ${esc(x.listingTitle)}<br>${esc(x.date)} ${esc(x.address)}<br>${esc(x.details)}<br>${x.providerId?'الشريك: '+esc(provs[x.providerId]?.name)+' '+esc(privs[x.providerId]?.phone):(phones[x.listingId]?'رقم مقدم الخدمة: '+esc(phones[x.listingId]):'')}</small>
+    <select onchange="setStatus('${esc(x.id)}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${x.status===k?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')||'لا توجد طلبات';
   render();
 }
+window.approveProv=async id=>{if(confirm('اعتماد صفحة الشريك؟')){await updateDoc(doc(db,'providers',id),{approved:true});load();}};
+window.setStatus=async(id,v)=>{await updateDoc(doc(db,'requests',id),{status:v});load();};
+window.movePhones=async()=>{let n=0;for(const x of data){if(x.phone===undefined)continue;if(x.phone){await setDoc(doc(db,'listing_private',x.id),{phone:x.phone});n++;}await updateDoc(doc(db,'listings',x.id),{phone:deleteField()});}alert('تم نقل '+n+' رقم');load();};
 const imgsOf=x=>Array.isArray(x.imgs)&&x.imgs.length?x.imgs:(x.img?[x.img]:[]);
 window.render=()=>{
   const f=$('flt').value, L=data.filter(x=>!f||x.cat===f);
@@ -131,7 +151,9 @@ window.render=()=>{
     <div class="item ${x.active?'':'off'}">
       ${im[0]?`<img src="${esc(im[0])}" style="width:64px;height:48px;object-fit:cover;border-radius:6px;float:right;margin-left:8px" alt="">`:''}
       <b>${esc(x.title)}</b> - ${esc(x.price||'')} ${im.length?'📷'+im.length:''}<br>
-      <small>${esc(x.city||'')} | ${esc(x.phone||'')}</small><br>
+      <small>${esc(x.city||'')} | ${esc(phones[x.id]||x.phone||privs[x.ownerId]?.phone||'')} ${x.status==='pending'?'| <b>بانتظار المراجعة</b>':''}</small><br>
+      <small>${esc((x.desc||'').slice(0,300))}</small><br>
+      ${x.status==='pending'?`<button class="alt" onclick="reject('${x.id}')">رفض</button>`:''}
       <button class="alt" onclick="edit('${x.id}')">تعديل</button>
       <button class="alt" onclick="toggle('${x.id}',${!x.active})">${x.active?'إخفاء':'إظهار'}</button>
       <button class="del" onclick="del('${x.id}')">حذف</button>
@@ -182,21 +204,24 @@ $('files').addEventListener('change',async e=>{
 /* ---------- الحفظ ---------- */
 window.save=async()=>{
   const o={cat:$('cat').value,title:$('title').value.trim(),price:$('price').value,
-    city:$('city').value,phone:$('phone').value,desc:$('desc').value,imgs:imgs,img:imgs[0]||''};
+    city:$('city').value,sub:$('sub').value,desc:$('desc').value,imgs:imgs,img:imgs[0]||''};
   if(!o.title) return alert('اكتب العنوان');
   const id=$('eid').value;
-  if(id) await updateDoc(doc(db,'listings',id),o);
-  else await addDoc(collection(db,'listings'),{...o,active:true,createdAt:serverTimestamp()});
+  let key=id;
+  if(id) await updateDoc(doc(db,'listings',id),{...o,phone:deleteField()});
+  else key=(await addDoc(collection(db,'listings'),{...o,active:true,createdAt:serverTimestamp()})).id;
+  await setDoc(doc(db,'listing_private',key),{phone:$('phone').value});
   ['eid','title','price','city','phone','desc'].forEach(k=>$(k).value=''); imgs=[]; drawThumbs();
   load();
 };
 window.edit=id=>{
   const x=data.find(i=>i.id===id);
   $('eid').value=id;
-  ['cat','title','price','city','phone','desc'].forEach(k=>$(k).value=x[k]||'');
+  $('cat').value=x.cat; subs(); ['sub','title','price','city','desc'].forEach(k=>$(k).value=x[k]||''); $('phone').value=phones[id]||x.phone||'';
   imgs=[...imgsOf(x)]; drawThumbs(); scrollTo(0,0);
 };
-window.toggle=async(id,v)=>{await updateDoc(doc(db,'listings',id),{active:v});load();};
+window.toggle=async(id,v)=>{await updateDoc(doc(db,'listings',id),v?{active:true,status:'published'}:{active:false,status:'hidden'});load();};
+window.reject=async id=>{await updateDoc(doc(db,'listings',id),{active:false,status:'rejected'});load();};
 window.del=async id=>{if(confirm('متأكد؟')){await deleteDoc(doc(db,'listings',id));load();}};
 
 /* ===== كارت الولاء: كل 5 معاملات معتمدة، السادسة مجانية ===== */
