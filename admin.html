@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة تحكم حياك</title>
+<style>
+body{font-family:Tahoma,sans-serif;background:#f4f6f8;margin:0;padding:12px}
+.box{background:#fff;border-radius:12px;padding:14px;margin:10px auto;max-width:720px}
+input,select,textarea,button{width:100%;padding:10px;margin:5px 0;box-sizing:border-box;font-size:15px;border:1px solid #ccc;border-radius:8px}
+button{background:#0a7d4f;color:#fff;border:0;cursor:pointer}
+button.del{background:#c0392b;width:auto;padding:6px 12px}
+button.alt{background:#555;width:auto;padding:6px 12px}
+.item{border-bottom:1px solid #eee;padding:8px 0}
+.off{opacity:.5}
+</style></head><body>
+
+<div class="box" id="login">
+  <h3>تسجيل الدخول</h3>
+  <input id="em" type="email" placeholder="الإيميل">
+  <input id="pw" type="password" placeholder="كلمة السر">
+  <button onclick="login()">دخول</button>
+</div>
+
+<div id="app" style="display:none">
+  <div class="box">
+    <h3>إضافة / تعديل إعلان</h3>
+    <input type="hidden" id="eid">
+    <select id="cat">
+      <option value="cars">سيارات</option>
+      <option value="realestate">عقارات</option>
+      <option value="medical">طبي</option>
+      <option value="students">طلبة</option>
+    </select>
+    <input id="title" placeholder="العنوان">
+    <input id="price" placeholder="السعر">
+    <input id="city" placeholder="المحافظة / المنطقة">
+    <input id="phone" placeholder="رقم مقدم الخدمة">
+    <input id="img" placeholder="رابط صورة (اختياري)">
+    <textarea id="desc" rows="4" placeholder="التفاصيل"></textarea>
+    <button onclick="save()">حفظ</button>
+  </div>
+  <div class="box">
+    <h3>⭐ اعتماد معاملة (كارت الولاء)</h3>
+    <input id="dphone" type="tel" placeholder="رقم العميل (01xxxxxxxxx)">
+    <input id="dname" placeholder="اسم العميل (اختياري)">
+    <select id="dcat">
+      <option value="cars">تأجير سيارات</option>
+      <option value="realestate">شقق</option>
+    </select>
+    <input id="dnote" placeholder="ملاحظة / رقم الإعلان (اختياري)">
+    <button class="alt" style="width:100%" onclick="checkCard()">شوف كارت العميل</button>
+    <div id="cardinfo" style="font-size:20px;margin:8px 0"></div>
+    <button onclick="approveDeal()">اعتماد المعاملة وإضافة نجمة</button>
+  </div>
+  <div class="box">
+    <h3>الإعلانات (<span id="cnt">0</span>)</h3>
+    <select id="flt" onchange="render()">
+      <option value="">كل الأقسام</option>
+      <option value="cars">سيارات</option>
+      <option value="realestate">عقارات</option>
+      <option value="medical">طبي</option>
+      <option value="students">طلبة</option>
+    </select>
+    <div id="list"></div>
+    <button class="alt" onclick="logout()">خروج</button>
+  </div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDehlb9HCx2yKmLBRTUfBm24EDU3zwU5a4",
+  authDomain: "hayak-167c6.firebaseapp.com",
+  projectId: "hayak-167c6",
+  storageBucket: "hayak-167c6.firebasestorage.app",
+  messagingSenderId: "692740438651",
+  appId: "1:692740438651:web:001465d4751e040147c0de",
+  measurementId: "G-4D9BTZWDE7"
+};
+
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let data=[];
+
+window.login=()=>signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(()=>alert('بيانات غلط'));
+window.logout=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{
+  $('login').style.display=u?'none':'block';
+  $('app').style.display=u?'block':'none';
+  if(u) load();
+});
+
+async function load(){
+  const s=await getDocs(collection(db,'listings'));
+  data=s.docs.map(d=>({id:d.id,...d.data()}));
+  render();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.render=()=>{
+  const f=$('flt').value, L=data.filter(x=>!f||x.cat===f);
+  $('cnt').textContent=L.length;
+  $('list').innerHTML=L.map(x=>`
+    <div class="item ${x.active?'':'off'}">
+      <b>${esc(x.title)}</b> - ${esc(x.price||'')}<br>
+      <small>${esc(x.city||'')} | ${esc(x.phone||'')}</small><br>
+      <button class="alt" onclick="edit('${x.id}')">تعديل</button>
+      <button class="alt" onclick="toggle('${x.id}',${!x.active})">${x.active?'إخفاء':'إظهار'}</button>
+      <button class="del" onclick="del('${x.id}')">حذف</button>
+    </div>`).join('');
+};
+
+window.save=async()=>{
+  const o={cat:$('cat').value,title:$('title').value.trim(),price:$('price').value,
+    city:$('city').value,phone:$('phone').value,img:$('img').value,desc:$('desc').value};
+  if(!o.title) return alert('اكتب العنوان');
+  const id=$('eid').value;
+  if(id) await updateDoc(doc(db,'listings',id),o);
+  else await addDoc(collection(db,'listings'),{...o,active:true,createdAt:serverTimestamp()});
+  ['eid','title','price','city','phone','img','desc'].forEach(k=>$(k).value='');
+  load();
+};
+window.edit=id=>{
+  const x=data.find(i=>i.id===id);
+  $('eid').value=id;
+  ['cat','title','price','city','phone','img','desc'].forEach(k=>$(k).value=x[k]||'');
+  scrollTo(0,0);
+};
+window.toggle=async(id,v)=>{await updateDoc(doc(db,'listings',id),{active:v});load();};
+window.del=async id=>{if(confirm('متأكد؟')){await deleteDoc(doc(db,'listings',id));load();}};
+
+/* ===== كارت الولاء: كل 5 معاملات معتمدة، السادسة مجانية ===== */
+const norm=p=>{let d=String(p).replace(/\D/g,'');
+  if(d.startsWith('0020')) d=d.slice(4); else if(d.startsWith('20')&&d.length===12) d=d.slice(2);
+  if(d.length===10&&d.startsWith('1')) d='0'+d; return d;};
+const starsRow=n=>'★'.repeat(n)+'☆'.repeat(5-n)+' 🎁';
+window.checkCard=async()=>{
+  const p=norm($('dphone').value);
+  if(p.length!==11) return alert('رقم الموبايل غلط');
+  const s=await getDoc(doc(db,'loyalty',p+'_'+$('dcat').value));
+  const st=s.exists()?s.data().stars:0;
+  $('cardinfo').innerHTML=starsRow(st)+'<br><small>'+(st>=5?'<b>المعاملة الجاية مجانية!</b>':'فاضل '+(5-st)+' معاملات للمجانية')+'</small>';
+};
+window.approveDeal=async()=>{
+  const p=norm($('dphone').value), cat=$('dcat').value;
+  if(p.length!==11) return alert('رقم الموبايل غلط');
+  if(!confirm('تأكيد اعتماد المعاملة للرقم '+p+'؟')) return;
+  const ref=doc(db,'loyalty',p+'_'+cat); let free=false;
+  await runTransaction(db,async tx=>{
+    const s=await tx.get(ref), d=s.exists()?s.data():{stars:0,freeCount:0,total:0};
+    free=d.stars>=5;
+    tx.set(ref,{phone:p,cat,stars:free?0:d.stars+1,freeCount:(d.freeCount||0)+(free?1:0),total:(d.total||0)+1,updatedAt:serverTimestamp()});
+  });
+  await addDoc(collection(db,'deals'),{phone:p,cat,name:$('dname').value,note:$('dnote').value,free,by:auth.currentUser.email,at:serverTimestamp()});
+  alert(free?'المعاملة دي مجانية 🎁 والكارت اتصفّر':'اتضافت نجمة ⭐');
+  $('dnote').value=''; checkCard();
+};
+</script></body></html>

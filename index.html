@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حياك - خدماتك في مكان واحد</title>
+<meta name="description" content="حياك: سيارات، شقق، خدمات طبية وخدمات طلبة في مصر. اطلب بسهولة عبر واتساب واكسب معاملات مجانية مع كارت الولاء.">
+<style>
+:root{--g:#0a7d4f;--gd:#065c3a;--bg:#f4f6f8;--tx:#1d2733;--mu:#6b7785;--card:#fff;--gold:#f5b301}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+header{background:linear-gradient(135deg,var(--gd),var(--g));color:#fff;padding:36px 16px 60px;text-align:center}
+.logo{font-size:38px;font-weight:800;letter-spacing:1px}
+header p{margin:6px auto 18px;max-width:520px;opacity:.95}
+.btn{display:inline-block;background:#25d366;color:#fff;text-decoration:none;border:0;border-radius:10px;padding:12px 22px;font-size:16px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--g)}
+.wrap{max-width:900px;margin:-34px auto 40px;padding:0 14px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+h2{margin:0 0 10px;font-size:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{flex:1;min-width:110px;padding:12px 8px;border:2px solid #e3e8ee;background:#fff;border-radius:12px;font-size:15px;cursor:pointer;text-align:center}
+.tab.on{border-color:var(--g);background:#e9f7f0;color:var(--gd);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.item{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column}
+.item img{width:100%;height:160px;object-fit:cover;background:#e3e8ee}
+.item .b{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.price{color:var(--g);font-weight:700}
+.muted{color:var(--mu);font-size:14px}
+.empty{text-align:center;color:var(--mu);padding:24px 8px}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.feat div{background:#f7faf9;border-radius:12px;padding:12px}
+.loy{background:#fff8e6;border:1px solid #f0d58a;text-align:center}
+.loy input,.loy select{padding:11px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+.stars{font-size:32px;letter-spacing:4px;color:var(--gold);margin-top:12px}
+footer{text-align:center;color:var(--mu);padding:20px 14px 40px;font-size:14px}
+.float{position:fixed;bottom:16px;left:16px;background:#25d366;color:#fff;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:9}
+</style></head><body>
+
+<header>
+  <div class="logo">حياك</div>
+  <p>سيارات • شقق • خدمات طبية • خدمات طلبة — كل اللي محتاجه في مكان واحد، وبنوصّلك بأفضل مقدمي الخدمة.</p>
+  <a class="btn" id="hero-wa" href="#" target="_blank" rel="noopener">اطلب دلوقتي على واتساب</a>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>اختار القسم</h2>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-c="all">الكل</button>
+      <button class="tab" data-c="cars">🚗 سيارات</button>
+      <button class="tab" data-c="realestate">🏠 شقق وعقارات</button>
+      <button class="tab" data-c="medical">🩺 طبي</button>
+      <button class="tab" data-c="students">🎓 طلبة</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"><div class="empty card" style="grid-column:1/-1">جاري تحميل الإعلانات…</div></div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>ليه حياك؟</h2>
+    <div class="feat">
+      <div>✅ <b>مقدمو خدمة متراجعين</b><br><span class="muted">فريقنا بيختار ويراجع كل مقدم خدمة قبل ما يتنشر.</span></div>
+      <div>💬 <b>طلبك على واتساب</b><br><span class="muted">اضغط على الإعلان وهنرد عليك ونرتب كل حاجة.</span></div>
+      <div>🎁 <b>كارت الولاء</b><br><span class="muted">كل 5 معاملات، السادسة علينا — للسيارات والشقق.</span></div>
+    </div>
+  </div>
+
+  <div class="card loy" id="loyalty">
+    <h2>🎁 كارت الولاء من حياك</h2>
+    <p style="margin:0 0 12px">كل معاملة معتمدة = نجمة ⭐ — وبعد <b>5 نجوم</b>، <b>المعاملة السادسة علينا!</b><br>
+    <span class="muted">بينطبق على تأجير السيارات وإيجار الشقق (كارت منفصل لكل قسم).</span></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <input id="lphone" type="tel" inputmode="numeric" placeholder="اكتب رقم موبايلك" style="flex:1;min-width:180px">
+      <select id="lcat"><option value="cars">تأجير سيارات</option><option value="realestate">شقق</option></select>
+      <button class="btn" style="background:var(--g)" id="lbtn">شوف كارتي</button>
+    </div>
+    <div class="stars" id="lresult"></div>
+    <div id="lmsg" style="margin-top:4px"></div>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <h2>عندك خدمة وعايز تشتغل معانا؟</h2>
+    <p class="muted" style="margin:0 0 12px">ابعتلنا على واتساب وهنرسلك طلب التقديم والاختبار البسيط.</p>
+    <a class="btn" id="join-wa" href="#" target="_blank" rel="noopener">قدّم دلوقتي</a>
+  </div>
+</div>
+
+<footer>© حياك — جميع الحقوق محفوظة</footer>
+<a class="float" id="float-wa" href="#" target="_blank" rel="noopener" aria-label="واتساب">💬</a>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getFirestore,collection,query,where,getDocs,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const WA="201553887188";
+const wa=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
+const $=id=>document.getElementById(id);
+$('hero-wa').href=wa('السلام عليكم، عايز أستفسر عن خدمة من حياك');
+$('float-wa').href=wa('السلام عليكم، عايز أستفسر عن خدمة من حياك');
+$('join-wa').href=wa('السلام عليكم، عايز أشتغل مع حياك وأقدّم خدمة');
+
+const firebaseConfig={apiKey:"AIzaSyDehlb9HCx2yKmLBRTUfBm24EDU3zwU5a4",authDomain:"hayak-167c6.firebaseapp.com",projectId:"hayak-167c6",storageBucket:"hayak-167c6.firebasestorage.app",messagingSenderId:"692740438651",appId:"1:692740438651:web:001465d4751e040147c0de"};
+const db=getFirestore(initializeApp(firebaseConfig));
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg=u=>/^https?:\/\//i.test(u||'')?u:'';
+const names={cars:'سيارات',realestate:'شقق وعقارات',medical:'طبي',students:'طلبة'};
+let items=[], cur='all';
+
+function render(){
+  const L=items.filter(x=>cur==='all'||x.cat===cur);
+  if(!L.length){$('grid').innerHTML='<div class="empty card" style="grid-column:1/-1">مفيش إعلانات في القسم ده دلوقتي. كلمنا على واتساب وهنساعدك.</div>';return;}
+  $('grid').innerHTML=L.map(x=>{
+    const img=safeImg(x.img);
+    const msg=`السلام عليكم، مهتم بإعلان: ${x.title}${x.city?' ('+x.city+')':''} من حياك`;
+    return `<div class="item">
+      ${img?`<img src="${esc(img)}" alt="${esc(x.title)}" loading="lazy">`:''}
+      <div class="b">
+        <span class="muted">${esc(names[x.cat]||'')}${x.city?' • '+esc(x.city):''}</span>
+        <b>${esc(x.title)}</b>
+        ${x.price?`<span class="price">${esc(x.price)}</span>`:''}
+        ${x.desc?`<span class="muted">${esc(x.desc).slice(0,120)}</span>`:''}
+        <a class="btn" style="margin-top:auto;text-align:center" href="${wa(msg)}" target="_blank" rel="noopener">اطلب على واتساب</a>
+      </div></div>`;}).join('');
+}
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('.tab'); if(!b) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on')); b.classList.add('on');
+  cur=b.dataset.c; render();
+});
+try{
+  const s=await getDocs(query(collection(db,'listings'),where('active','==',true)));
+  items=s.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  render();
+}catch(e){ $('grid').innerHTML='<div class="empty card" style="grid-column:1/-1">تعذّر تحميل الإعلانات، حاول تاني بعد شوية.</div>'; }
+
+/* كارت الولاء */
+const norm=p=>{let d=String(p).replace(/\D/g,'');
+  if(d.startsWith('0020')) d=d.slice(4); else if(d.startsWith('20')&&d.length===12) d=d.slice(2);
+  if(d.length===10&&d.startsWith('1')) d='0'+d; return d;};
+$('lbtn').addEventListener('click',async()=>{
+  const p=norm($('lphone').value), cat=$('lcat').value, r=$('lresult'), m=$('lmsg');
+  if(p.length!==11){r.textContent='';m.textContent='اكتب رقم موبايل صحيح';return;}
+  let st=0, free=0;
+  try{const s=await getDoc(doc(db,'loyalty',p+'_'+cat)); if(s.exists()){st=s.data().stars||0;free=s.data().freeCount||0;}}
+  catch(e){m.textContent='حصلت مشكلة، حاول تاني';return;}
+  r.textContent='★'.repeat(st)+'☆'.repeat(5-st)+' 🎁';
+  m.innerHTML=st>=5?'<b>مبروك! معاملتك الجاية علينا 🎉</b>':'فاضل '+(5-st)+' معاملات وتاخد معاملة مجانية'+(free?' — خدت '+free+' مجانية قبل كده':'');
+});
+</script>
+</body></html>
