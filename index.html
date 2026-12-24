@@ -1,91 +1,174 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حياك - خدماتك في مكان واحد</title>
-<meta name="description" content="حياك: سيارات، شقق، خدمات طبية وخدمات طلبة في مصر. اطلب بسهولة عبر واتساب واكسب معاملات مجانية مع كارت الولاء.">
+<title>حياك | سيارات، شقق، خدمات طبية وخدمات طلبة في مصر</title>
+<meta name="description" content="حياك منصة خدمات في مصر: سيارات للإيجار، شقق، خدمات طبية وخدمات للطلبة. مقدمو خدمة بتراجعهم بنفسنا، وطلبك على واتساب، وكل 5 معاملات السادسة علينا.">
+<meta property="og:title" content="حياك | خدماتك كلها في مكان واحد">
+<meta property="og:description" content="سيارات، شقق، خدمات طبية وخدمات طلبة. اطلب على واتساب واكسب معاملات مجانية مع كارت الولاء.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a7d4f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2312a06a%22/%3E%3Cstop offset=%221%22 stop-color=%22%2306573a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M32 11c-8.6 0-15.5 6.7-15.5 15 0 10.6 15.5 25.5 15.5 25.5S47.5 36.6 47.5 26c0-8.3-6.9-15-15.5-15z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M23.5 27.5 32 20l8.5 7.5V36h-6v-5h-5v5h-6z%22 fill=%22%230a7d4f%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--g:#0a7d4f;--gd:#065c3a;--bg:#f4f6f8;--tx:#1d2733;--mu:#6b7785;--card:#fff;--gold:#f5b301}
-*{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
-header{background:linear-gradient(135deg,var(--gd),var(--g));color:#fff;padding:36px 16px 60px;text-align:center}
-.logo{font-size:38px;font-weight:800;letter-spacing:1px}
-header p{margin:6px auto 18px;max-width:520px;opacity:.95}
-.btn{display:inline-block;background:#25d366;color:#fff;text-decoration:none;border:0;border-radius:10px;padding:12px 22px;font-size:16px;cursor:pointer}
-.btn.alt{background:#fff;color:var(--g)}
-.wrap{max-width:900px;margin:-34px auto 40px;padding:0 14px}
-.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-h2{margin:0 0 10px;font-size:20px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab{flex:1;min-width:110px;padding:12px 8px;border:2px solid #e3e8ee;background:#fff;border-radius:12px;font-size:15px;cursor:pointer;text-align:center}
-.tab.on{border-color:var(--g);background:#e9f7f0;color:var(--gd);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.item{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column}
-.item img{width:100%;height:160px;object-fit:cover;background:#e3e8ee}
-.item .b{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
-.price{color:var(--g);font-weight:700}
-.muted{color:var(--mu);font-size:14px}
-.empty{text-align:center;color:var(--mu);padding:24px 8px}
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.feat div{background:#f7faf9;border-radius:12px;padding:12px}
-.loy{background:#fff8e6;border:1px solid #f0d58a;text-align:center}
-.loy input,.loy select{padding:11px;border:1px solid #ccc;border-radius:8px;font-size:15px}
-.stars{font-size:32px;letter-spacing:4px;color:var(--gold);margin-top:12px}
-footer{text-align:center;color:var(--mu);padding:20px 14px 40px;font-size:14px}
-.float{position:fixed;bottom:16px;left:16px;background:#25d366;color:#fff;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:9}
+:root{--g:#0a7d4f;--gd:#06573a;--gl:#e8f6ef;--ink:#14202b;--mu:#667585;--bg:#f5f7f9;--line:#e4e9ee;--gold:#f5b301;--wa:#25d366}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Cairo,Tahoma,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+a{color:inherit}
+.container{max-width:1080px;margin:0 auto;padding:0 16px}
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:62px;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:22px;color:var(--gd)}
+.mark{width:40px;height:40px;display:block}.mark svg{width:100%;height:100%;display:block}
+.links{display:flex;gap:18px;align-items:center}
+.links a{text-decoration:none;color:var(--mu);font-weight:600;font-size:15px}
+.links a:hover{color:var(--g)}
+.links a.btn,.links a.btn:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--wa);color:#fff;text-decoration:none;border:0;border-radius:12px;padding:11px 20px;font:700 15px Cairo,Tahoma,sans-serif;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,211,102,.35)}
+.btn.g{background:var(--g)}.btn.w{background:#fff;color:var(--gd)}.btn.line{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}
+@media(max-width:640px){.links a.hide{display:none}}
+/* hero */
+.hero{background:radial-gradient(1200px 400px at 80% -10%,#1fae76 0,transparent 60%),linear-gradient(135deg,var(--gd),var(--g));color:#fff;padding:56px 0 84px}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.3;margin:0 0 12px;font-weight:800}
+.hero p{max-width:560px;margin:0 0 24px;font-size:18px;opacity:.95}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.trust{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.trust span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:99px;font-size:14px}
+/* sections */
+section{padding:34px 0}
+.sec-h{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.sec-h h2{margin:0;font-size:26px;font-weight:800}
+.sec-h p{margin:0;color:var(--mu)}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:-52px;position:relative;z-index:2}
+.cat{background:#fff;border:2px solid transparent;border-radius:16px;padding:18px;text-align:center;cursor:pointer;box-shadow:0 6px 22px rgba(10,60,40,.1);transition:.15s;font:inherit}
+.cat:hover{transform:translateY(-3px)}
+.cat.on{border-color:var(--g);background:var(--gl)}
+.cat .ic{font-size:34px;line-height:1.2}
+.cat b{display:block;font-size:18px;margin-top:4px}
+.cat small{color:var(--mu)}
+/* toolbar */
+.bar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.bar input,.bar select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:600 15px Cairo,Tahoma,sans-serif;color:var(--ink)}
+@media(max-width:640px){.bar{grid-template-columns:1fr 1fr}.bar input{grid-column:1/-1}}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.item{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(20,32,43,.07);display:flex;flex-direction:column;transition:.15s;cursor:pointer}
+.item:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(20,32,43,.13)}
+.ph{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#dfe7ec,#eef2f5);display:grid;place-items:center;font-size:44px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.95);padding:3px 11px;border-radius:99px;font-size:13px;font-weight:700;color:var(--gd)}
+.cnt{position:absolute;bottom:10px;left:10px;background:rgba(20,32,43,.7);color:#fff;padding:2px 10px;border-radius:99px;font-size:12px}
+.body{padding:14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.body h3{margin:0;font-size:17px;line-height:1.4}
+.price{color:var(--g);font-weight:800;font-size:18px}
+.mu{color:var(--mu);font-size:14px}
+.row{display:flex;gap:8px;margin-top:auto;padding-top:10px}
+.row .btn{flex:1;padding:9px 8px;font-size:14px}
+.empty{grid-column:1/-1;text-align:center;color:var(--mu);padding:34px 10px;background:#fff;border-radius:16px}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.step{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(20,32,43,.06)}
+.step .n{width:36px;height:36px;border-radius:50%;background:var(--gl);color:var(--gd);display:grid;place-items:center;font-weight:800;margin-bottom:8px}
+.step b{display:block;font-size:17px}
+/* loyalty */
+.loy{background:linear-gradient(135deg,#fff8e1,#ffefc2);border:1px solid #f0d58a;border-radius:20px;padding:26px;text-align:center}
+.loy h2{margin:0 0 6px;font-size:26px}
+.loy .f{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.loy input,.loy select{padding:12px;border:1px solid #e3cf95;border-radius:12px;font:600 15px Cairo,Tahoma,sans-serif;background:#fff}
+.loy input{flex:1;min-width:190px;max-width:320px}
+.stars{font-size:36px;letter-spacing:6px;color:var(--gold);margin-top:14px;min-height:46px}
+/* join */
+.join{background:var(--ink);color:#fff;border-radius:20px;padding:30px;text-align:center}
+.join h2{margin:0 0 6px}.join p{margin:0 0 16px;color:#b9c4cf}
+footer{padding:26px 16px 90px;text-align:center;color:var(--mu);font-size:14px}
+.float{position:fixed;bottom:16px;left:16px;background:var(--wa);color:#fff;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:28px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);z-index:15}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,18,26,.7);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:20px;max-width:760px;width:100%;max-height:92vh;overflow:auto;position:relative}
+.x{position:absolute;top:10px;left:10px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.95);font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.main{aspect-ratio:16/10;background:#e8edf1;position:relative;display:grid;place-items:center;font-size:60px}
+.main img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e1620}
+.thumbs{display:flex;gap:8px;padding:10px 14px 0;overflow-x:auto}
+.thumbs img{width:72px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent;opacity:.75;flex:none}
+.thumbs img.on{border-color:var(--g);opacity:1}
+.det{padding:16px 18px 20px}
+.det h3{margin:0 0 4px;font-size:22px}
+.det .desc{white-space:pre-wrap;color:#34424f;margin:10px 0 16px}
 </style></head><body>
 
-<header>
-  <div class="logo">حياك</div>
-  <p>سيارات • شقق • خدمات طبية • خدمات طلبة — كل اللي محتاجه في مكان واحد، وبنوصّلك بأفضل مقدمي الخدمة.</p>
-  <a class="btn" id="hero-wa" href="#" target="_blank" rel="noopener">اطلب دلوقتي على واتساب</a>
-</header>
+<nav><div class="container nav">
+  <a class="brand" href="#top"><span class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12a06a"/><stop offset="1" stop-color="#06573a"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg)"/><path d="M32 11c-8.6 0-15.5 6.7-15.5 15 0 10.6 15.5 25.5 15.5 25.5S47.5 36.6 47.5 26c0-8.3-6.9-15-15.5-15z" fill="#fff"/><path d="M23.5 27.5 32 20l8.5 7.5V36h-6v-5h-5v5h-6z" fill="#0a7d4f"/></svg></span>حياك</a>
+  <div class="links">
+    <a href="#listings" class="hide">الإعلانات</a>
+    <a href="#how" class="hide">إزاي بنشتغل</a>
+    <a href="#loyalty">كارت الولاء</a>
+    <a class="btn" id="nav-wa" href="#" target="_blank" rel="noopener">واتساب</a>
+  </div>
+</div></nav>
 
-<div class="wrap">
+<header class="hero" id="top"><div class="container">
+  <h1>خدماتك كلها في مكان واحد<br>وعلى واتساب</h1>
+  <p>سيارات للإيجار، شقق، خدمات طبية وخدمات للطلبة. بنراجع مقدمي الخدمة بنفسنا، وبنرتبلك كل حاجة.</p>
+  <div class="cta">
+    <a class="btn" id="hero-wa" href="#" target="_blank" rel="noopener">💬 اطلب على واتساب</a>
+    <a class="btn line" href="#listings">تصفح الإعلانات</a>
+  </div>
+  <div class="trust"><span>✅ مراجعة يدوية للمقدمين</span><span>⚡ رد سريع</span><span>🎁 كارت ولاء: السادسة علينا</span></div>
+</div></header>
 
-  <div class="card">
-    <h2>اختار القسم</h2>
-    <div class="tabs" id="tabs">
-      <button class="tab on" data-c="all">الكل</button>
-      <button class="tab" data-c="cars">🚗 سيارات</button>
-      <button class="tab" data-c="realestate">🏠 شقق وعقارات</button>
-      <button class="tab" data-c="medical">🩺 طبي</button>
-      <button class="tab" data-c="students">🎓 طلبة</button>
-    </div>
+<div class="container">
+  <div class="cats" id="cats">
+    <button class="cat on" data-c="all"><div class="ic">✨</div><b>الكل</b><small>كل الإعلانات</small></button>
+    <button class="cat" data-c="cars"><div class="ic">🚗</div><b>سيارات</b><small>إيجار بسائق أو بدونه</small></button>
+    <button class="cat" data-c="realestate"><div class="ic">🏠</div><b>شقق وعقارات</b><small>إيجار وتمليك</small></button>
+    <button class="cat" data-c="medical"><div class="ic">🩺</div><b>خدمات طبية</b><small>أطباء ومعامل وتمريض</small></button>
+    <button class="cat" data-c="students"><div class="ic">🎓</div><b>خدمات الطلبة</b><small>دروس وسكن وخدمات</small></button>
   </div>
 
-  <div class="grid" id="grid"><div class="empty card" style="grid-column:1/-1">جاري تحميل الإعلانات…</div></div>
-
-  <div class="card" style="margin-top:18px">
-    <h2>ليه حياك؟</h2>
-    <div class="feat">
-      <div>✅ <b>مقدمو خدمة متراجعين</b><br><span class="muted">فريقنا بيختار ويراجع كل مقدم خدمة قبل ما يتنشر.</span></div>
-      <div>💬 <b>طلبك على واتساب</b><br><span class="muted">اضغط على الإعلان وهنرد عليك ونرتب كل حاجة.</span></div>
-      <div>🎁 <b>كارت الولاء</b><br><span class="muted">كل 5 معاملات، السادسة علينا — للسيارات والشقق.</span></div>
+  <section id="listings">
+    <div class="sec-h"><div><h2>أحدث الإعلانات</h2><p id="count">…</p></div></div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="ابحث: جيتور، شقة، دكتور…">
+      <select id="city"><option value="">كل المحافظات</option></select>
+      <select id="sort"><option value="new">الأحدث</option><option value="lo">الأقل سعراً</option><option value="hi">الأعلى سعراً</option></select>
     </div>
-  </div>
+    <div class="grid" id="grid"><div class="empty">جاري تحميل الإعلانات…</div></div>
+  </section>
 
-  <div class="card loy" id="loyalty">
+  <section id="how">
+    <div class="sec-h"><div><h2>إزاي بنشتغل؟</h2></div></div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><b>اختار الخدمة</b><span class="mu">تصفح الإعلانات واختار اللي يناسبك.</span></div>
+      <div class="step"><div class="n">2</div><b>كلمنا على واتساب</b><span class="mu">بنرد عليك ونتأكد من التفاصيل والمواعيد.</span></div>
+      <div class="step"><div class="n">3</div><b>استلم الخدمة واكسب نجمة</b><span class="mu">كل معاملة معتمدة بتضيف نجمة على كارت الولاء.</span></div>
+    </div>
+  </section>
+
+  <section id="loyalty"><div class="loy">
     <h2>🎁 كارت الولاء من حياك</h2>
-    <p style="margin:0 0 12px">كل معاملة معتمدة = نجمة ⭐ — وبعد <b>5 نجوم</b>، <b>المعاملة السادسة علينا!</b><br>
-    <span class="muted">بينطبق على تأجير السيارات وإيجار الشقق (كارت منفصل لكل قسم).</span></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-      <input id="lphone" type="tel" inputmode="numeric" placeholder="اكتب رقم موبايلك" style="flex:1;min-width:180px">
+    <p style="margin:0">كل معاملة معتمدة = نجمة ⭐ — وبعد <b>5 نجوم</b> المعاملة <b>السادسة علينا!</b><br><span class="mu">بينطبق على تأجير السيارات وإيجار الشقق (كارت منفصل لكل قسم).</span></p>
+    <div class="f">
+      <input id="lphone" type="tel" inputmode="numeric" placeholder="اكتب رقم موبايلك">
       <select id="lcat"><option value="cars">تأجير سيارات</option><option value="realestate">شقق</option></select>
-      <button class="btn" style="background:var(--g)" id="lbtn">شوف كارتي</button>
+      <button class="btn g" id="lbtn">شوف كارتي</button>
     </div>
-    <div class="stars" id="lresult"></div>
-    <div id="lmsg" style="margin-top:4px"></div>
-  </div>
+    <div class="stars" id="lresult"></div><div id="lmsg"></div>
+  </div></section>
 
-  <div class="card" style="text-align:center">
+  <section><div class="join">
     <h2>عندك خدمة وعايز تشتغل معانا؟</h2>
-    <p class="muted" style="margin:0 0 12px">ابعتلنا على واتساب وهنرسلك طلب التقديم والاختبار البسيط.</p>
+    <p>ابعتلنا على واتساب وهنرسلك طلب التقديم والاختبار البسيط.</p>
     <a class="btn" id="join-wa" href="#" target="_blank" rel="noopener">قدّم دلوقتي</a>
-  </div>
+  </div></section>
 </div>
 
 <footer>© حياك — جميع الحقوق محفوظة</footer>
 <a class="float" id="float-wa" href="#" target="_blank" rel="noopener" aria-label="واتساب">💬</a>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -94,54 +177,79 @@ import {getFirestore,collection,query,where,getDocs,doc,getDoc} from "https://ww
 const WA="201553887188";
 const wa=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 const $=id=>document.getElementById(id);
-$('hero-wa').href=wa('السلام عليكم، عايز أستفسر عن خدمة من حياك');
-$('float-wa').href=wa('السلام عليكم، عايز أستفسر عن خدمة من حياك');
+const hello='السلام عليكم، عايز أستفسر عن خدمة من حياك';
+['nav-wa','hero-wa','float-wa'].forEach(i=>$(i).href=wa(hello));
 $('join-wa').href=wa('السلام عليكم، عايز أشتغل مع حياك وأقدّم خدمة');
 
-const firebaseConfig={apiKey:"AIzaSyDehlb9HCx2yKmLBRTUfBm24EDU3zwU5a4",authDomain:"hayak-167c6.firebaseapp.com",projectId:"hayak-167c6",storageBucket:"hayak-167c6.firebasestorage.app",messagingSenderId:"692740438651",appId:"1:692740438651:web:001465d4751e040147c0de"};
-const db=getFirestore(initializeApp(firebaseConfig));
+const db=getFirestore(initializeApp({apiKey:"AIzaSyDehlb9HCx2yKmLBRTUfBm24EDU3zwU5a4",authDomain:"hayak-167c6.firebaseapp.com",projectId:"hayak-167c6",storageBucket:"hayak-167c6.firebasestorage.app",messagingSenderId:"692740438651",appId:"1:692740438651:web:001465d4751e040147c0de"}));
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeImg=u=>/^https?:\/\//i.test(u||'')?u:'';
-const names={cars:'سيارات',realestate:'شقق وعقارات',medical:'طبي',students:'طلبة'};
-let items=[], cur='all';
+const okUrl=u=>/^https?:\/\//i.test(u||'');
+const names={cars:'سيارات',realestate:'شقق وعقارات',medical:'خدمات طبية',students:'خدمات الطلبة'};
+const icons={cars:'🚗',realestate:'🏠',medical:'🩺',students:'🎓'};
+/* تحسين صور Cloudinary تلقائياً (حجم أصغر وسرعة أعلى) */
+const opt=(u,w)=>/res\.cloudinary\.com\/.+\/image\/upload\//.test(u)?u.replace('/upload/',`/upload/f_auto,q_auto,w_${w}/`):u;
+const imgsOf=x=>(Array.isArray(x.imgs)&&x.imgs.length?x.imgs:(x.img?[x.img]:[])).filter(okUrl);
+const num=p=>{const d=String(p||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d.]/g,'');return d?parseFloat(d):NaN;};
 
-function render(){
-  const L=items.filter(x=>cur==='all'||x.cat===cur);
-  if(!L.length){$('grid').innerHTML='<div class="empty card" style="grid-column:1/-1">مفيش إعلانات في القسم ده دلوقتي. كلمنا على واتساب وهنساعدك.</div>';return;}
-  $('grid').innerHTML=L.map(x=>{
-    const img=safeImg(x.img);
-    const msg=`السلام عليكم، مهتم بإعلان: ${x.title}${x.city?' ('+x.city+')':''} من حياك`;
-    return `<div class="item">
-      ${img?`<img src="${esc(img)}" alt="${esc(x.title)}" loading="lazy">`:''}
-      <div class="b">
-        <span class="muted">${esc(names[x.cat]||'')}${x.city?' • '+esc(x.city):''}</span>
-        <b>${esc(x.title)}</b>
-        ${x.price?`<span class="price">${esc(x.price)}</span>`:''}
-        ${x.desc?`<span class="muted">${esc(x.desc).slice(0,120)}</span>`:''}
-        <a class="btn" style="margin-top:auto;text-align:center" href="${wa(msg)}" target="_blank" rel="noopener">اطلب على واتساب</a>
-      </div></div>`;}).join('');
+let items=[],cur='all';
+function view(){
+  const q=$('q').value.trim().toLowerCase(),city=$('city').value,sort=$('sort').value;
+  let L=items.filter(x=>(cur==='all'||x.cat===cur)&&(!city||x.city===city)&&(!q||[x.title,x.desc,x.city].join(' ').toLowerCase().includes(q)));
+  if(sort==='lo'||sort==='hi'){L=[...L].sort((a,b)=>{const A=num(a.price),B=num(b.price);if(isNaN(A))return 1;if(isNaN(B))return -1;return sort==='lo'?A-B:B-A;});}
+  $('count').textContent=L.length?`${L.length} إعلان`:'لا توجد نتائج';
+  if(!L.length){$('grid').innerHTML='<div class="empty">مفيش إعلانات مطابقة دلوقتي. كلمنا على واتساب وهنساعدك نلاقي اللي محتاجه.</div>';return;}
+  $('grid').innerHTML=L.map(x=>{const im=imgsOf(x),i=items.indexOf(x);
+    return `<article class="item" data-i="${i}">
+      <div class="ph">${im[0]?`<img src="${esc(opt(im[0],600))}" alt="${esc(x.title)}" loading="lazy">`:icons[x.cat]||'📌'}
+        <span class="tag">${esc(names[x.cat]||'')}</span>${im.length>1?`<span class="cnt">📷 ${im.length}</span>`:''}</div>
+      <div class="body"><h3>${esc(x.title)}</h3>${x.price?`<div class="price">${esc(x.price)}</div>`:''}
+        <div class="mu">${x.city?'📍 '+esc(x.city):''}</div>
+        <div class="row"><button class="btn g" data-open="${i}">التفاصيل</button>
+        <a class="btn" href="${wa(`السلام عليكم، مهتم بإعلان: ${x.title}${x.city?' ('+x.city+')':''} من حياك`)}" target="_blank" rel="noopener">واتساب</a></div></div></article>`;}).join('');
 }
-$('tabs').addEventListener('click',e=>{
-  const b=e.target.closest('.tab'); if(!b) return;
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on')); b.classList.add('on');
-  cur=b.dataset.c; render();
-});
+function openModal(i){
+  const x=items[i],im=imgsOf(x);
+  $('mbox').innerHTML=`<button class="x" id="mx" aria-label="إغلاق">✕</button>
+    <div class="main" id="mmain">${im[0]?`<img src="${esc(opt(im[0],1200))}" alt="">`:icons[x.cat]||'📌'}</div>
+    ${im.length>1?`<div class="thumbs">${im.map((u,k)=>`<img src="${esc(opt(u,200))}" data-k="${k}" class="${k?'':'on'}" alt="">`).join('')}</div>`:''}
+    <div class="det"><span class="mu">${esc(names[x.cat]||'')}${x.city?' • 📍 '+esc(x.city):''}</span>
+      <h3>${esc(x.title)}</h3>${x.price?`<div class="price">${esc(x.price)}</div>`:''}
+      ${x.desc?`<div class="desc">${esc(x.desc)}</div>`:''}
+      <a class="btn" style="width:100%" href="${wa(`السلام عليكم، مهتم بإعلان: ${x.title}${x.city?' ('+x.city+')':''} من حياك`)}" target="_blank" rel="noopener">💬 اطلب على واتساب</a></div>`;
+  $('modal').classList.add('on');document.body.style.overflow='hidden';
+  $('mx').onclick=closeModal;
+  document.querySelectorAll('.thumbs img').forEach(t=>t.onclick=()=>{
+    $('mmain').innerHTML=`<img src="${esc(opt(im[+t.dataset.k],1200))}" alt="">`;
+    document.querySelectorAll('.thumbs img').forEach(z=>z.classList.toggle('on',z===t));});
+}
+function closeModal(){$('modal').classList.remove('on');document.body.style.overflow='';}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+$('grid').addEventListener('click',e=>{
+  if(e.target.closest('a.btn'))return;
+  const c=e.target.closest('.item');if(c)openModal(+c.dataset.i);});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;
+  document.querySelectorAll('.cat').forEach(t=>t.classList.remove('on'));b.classList.add('on');cur=b.dataset.c;view();
+  $('listings').scrollIntoView({behavior:'smooth'});});
+['q','city','sort'].forEach(i=>$(i).addEventListener('input',view));
+
 try{
   const s=await getDocs(query(collection(db,'listings'),where('active','==',true)));
   items=s.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-  render();
-}catch(e){ $('grid').innerHTML='<div class="empty card" style="grid-column:1/-1">تعذّر تحميل الإعلانات، حاول تاني بعد شوية.</div>'; }
+  [...new Set(items.map(x=>x.city).filter(Boolean))].sort().forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;$('city').appendChild(o);});
+  view();
+}catch(e){$('grid').innerHTML='<div class="empty">تعذّر تحميل الإعلانات، حاول تاني بعد شوية.</div>';$('count').textContent='';}
 
 /* كارت الولاء */
-const norm=p=>{let d=String(p).replace(/\D/g,'');
-  if(d.startsWith('0020')) d=d.slice(4); else if(d.startsWith('20')&&d.length===12) d=d.slice(2);
-  if(d.length===10&&d.startsWith('1')) d='0'+d; return d;};
+const norm=p=>{let d=String(p).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
+  if(d.startsWith('0020'))d=d.slice(4);else if(d.startsWith('20')&&d.length===12)d=d.slice(2);
+  if(d.length===10&&d.startsWith('1'))d='0'+d;return d;};
 $('lbtn').addEventListener('click',async()=>{
-  const p=norm($('lphone').value), cat=$('lcat').value, r=$('lresult'), m=$('lmsg');
+  const p=norm($('lphone').value),cat=$('lcat').value,r=$('lresult'),m=$('lmsg');
   if(p.length!==11){r.textContent='';m.textContent='اكتب رقم موبايل صحيح';return;}
-  let st=0, free=0;
-  try{const s=await getDoc(doc(db,'loyalty',p+'_'+cat)); if(s.exists()){st=s.data().stars||0;free=s.data().freeCount||0;}}
+  let st=0,free=0;
+  try{const s=await getDoc(doc(db,'loyalty',p+'_'+cat));if(s.exists()){st=s.data().stars||0;free=s.data().freeCount||0;}}
   catch(e){m.textContent='حصلت مشكلة، حاول تاني';return;}
   r.textContent='★'.repeat(st)+'☆'.repeat(5-st)+' 🎁';
   m.innerHTML=st>=5?'<b>مبروك! معاملتك الجاية علينا 🎉</b>':'فاضل '+(5-st)+' معاملات وتاخد معاملة مجانية'+(free?' — خدت '+free+' مجانية قبل كده':'');

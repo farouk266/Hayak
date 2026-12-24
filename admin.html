@@ -6,12 +6,19 @@
 <style>
 body{font-family:Tahoma,sans-serif;background:#f4f6f8;margin:0;padding:12px}
 .box{background:#fff;border-radius:12px;padding:14px;margin:10px auto;max-width:720px}
-input,select,textarea,button{width:100%;padding:10px;margin:5px 0;box-sizing:border-box;font-size:15px;border:1px solid #ccc;border-radius:8px}
+input,select,textarea,button{width:100%;padding:10px;margin:5px 0;box-sizing:border-box;font-size:15px;border:1px solid #ccc;border-radius:8px;font-family:inherit}
 button{background:#0a7d4f;color:#fff;border:0;cursor:pointer}
 button.del{background:#c0392b;width:auto;padding:6px 12px}
 button.alt{background:#555;width:auto;padding:6px 12px}
 .item{border-bottom:1px solid #eee;padding:8px 0}
 .off{opacity:.5}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.th{position:relative;width:84px;height:68px;border-radius:8px;overflow:hidden;background:#eee}
+.th img{width:100%;height:100%;object-fit:cover}
+.th b{position:absolute;top:2px;left:2px;background:#c0392b;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;cursor:pointer;font-size:13px}
+.th i{position:absolute;bottom:2px;right:2px;background:#0a7d4f;color:#fff;border-radius:6px;padding:0 5px;font-size:11px;font-style:normal}
+.note{font-size:13px;color:#7a5b00;background:#fff6dd;border-radius:8px;padding:8px;margin:6px 0}
+.ok{color:#0a7d4f}
 </style></head><body>
 
 <div class="box" id="login">
@@ -35,10 +42,17 @@ button.alt{background:#555;width:auto;padding:6px 12px}
     <input id="price" placeholder="السعر">
     <input id="city" placeholder="المحافظة / المنطقة">
     <input id="phone" placeholder="رقم مقدم الخدمة">
-    <input id="img" placeholder="رابط صورة (اختياري)">
+
+    <div><b>الصور</b> <span id="upstat" class="ok"></span></div>
+    <div id="upnote" class="note" style="display:none">رفع الصور من الجهاز لسه مش متفعّل. حط بيانات Cloudinary في أول كود الصفحة (CLOUD_NAME و UPLOAD_PRESET)، أو أضف روابط الصور بالزرار اللي تحت.</div>
+    <input id="files" type="file" accept="image/*" multiple>
+    <div class="thumbs" id="thumbs"></div>
+    <button class="alt" style="width:100%" onclick="addUrl()">+ إضافة صورة برابط</button>
+
     <textarea id="desc" rows="4" placeholder="التفاصيل"></textarea>
-    <button onclick="save()">حفظ</button>
+    <button onclick="save()" id="savebtn">حفظ</button>
   </div>
+
   <div class="box">
     <h3>⭐ اعتماد معاملة (كارت الولاء)</h3>
     <input id="dphone" type="tel" placeholder="رقم العميل (01xxxxxxxxx)">
@@ -52,6 +66,7 @@ button.alt{background:#555;width:auto;padding:6px 12px}
     <div id="cardinfo" style="font-size:20px;margin:8px 0"></div>
     <button onclick="approveDeal()">اعتماد المعاملة وإضافة نجمة</button>
   </div>
+
   <div class="box">
     <h3>الإعلانات (<span id="cnt">0</span>)</h3>
     <select id="flt" onchange="render()">
@@ -71,6 +86,13 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+/* ===== رفع الصور (Cloudinary - مجاني) =====
+   املا القيمتين دول بعد ما تعمل حساب Cloudinary (الشرح في الشات).
+   مش أسرار، آمنين يتحطوا هنا. */
+const CLOUD_NAME   = "sagjtyyc";
+const UPLOAD_PRESET = "hayak_unsigned";  // لازم تعمله بنفس الاسم ده في Cloudinary (Unsigned)
+/* ======================================== */
+
 const firebaseConfig = {
   apiKey: "AIzaSyDehlb9HCx2yKmLBRTUfBm24EDU3zwU5a4",
   authDomain: "hayak-167c6.firebaseapp.com",
@@ -83,7 +105,10 @@ const firebaseConfig = {
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id);
-let data=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=[], imgs=[];
+const canUpload=!!(CLOUD_NAME&&UPLOAD_PRESET);
+if(!canUpload){ $('upnote').style.display='block'; $('files').disabled=true; }
 
 window.login=()=>signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(()=>alert('بيانات غلط'));
 window.logout=()=>signOut(auth);
@@ -98,41 +123,84 @@ async function load(){
   data=s.docs.map(d=>({id:d.id,...d.data()}));
   render();
 }
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const imgsOf=x=>Array.isArray(x.imgs)&&x.imgs.length?x.imgs:(x.img?[x.img]:[]);
 window.render=()=>{
   const f=$('flt').value, L=data.filter(x=>!f||x.cat===f);
   $('cnt').textContent=L.length;
-  $('list').innerHTML=L.map(x=>`
+  $('list').innerHTML=L.map(x=>{const im=imgsOf(x);return `
     <div class="item ${x.active?'':'off'}">
-      <b>${esc(x.title)}</b> - ${esc(x.price||'')}<br>
+      ${im[0]?`<img src="${esc(im[0])}" style="width:64px;height:48px;object-fit:cover;border-radius:6px;float:right;margin-left:8px" alt="">`:''}
+      <b>${esc(x.title)}</b> - ${esc(x.price||'')} ${im.length?'📷'+im.length:''}<br>
       <small>${esc(x.city||'')} | ${esc(x.phone||'')}</small><br>
       <button class="alt" onclick="edit('${x.id}')">تعديل</button>
       <button class="alt" onclick="toggle('${x.id}',${!x.active})">${x.active?'إخفاء':'إظهار'}</button>
       <button class="del" onclick="del('${x.id}')">حذف</button>
-    </div>`).join('');
+    </div>`;}).join('');
 };
 
+/* ---------- الصور ---------- */
+function drawThumbs(){
+  $('thumbs').innerHTML=imgs.map((u,i)=>`<div class="th"><img src="${esc(u)}" alt=""><b onclick="rmImg(${i})">✕</b>${i===0?'<i>الغلاف</i>':''}</div>`).join('');
+}
+window.rmImg=i=>{imgs.splice(i,1);drawThumbs();};
+window.addUrl=()=>{const u=prompt('الصق رابط الصورة (يبدأ بـ https://)');
+  if(u&&/^https?:\/\//i.test(u.trim())){imgs.push(u.trim());drawThumbs();} else if(u) alert('الرابط لازم يبدأ بـ https://');};
+
+/* تصغير الصورة قبل الرفع (صور الآيباد كبيرة) */
+function shrink(file,max=1600){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{
+      const k=Math.min(1,max/Math.max(im.width,im.height));
+      const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error('resize')),'image/jpeg',0.85);
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('read'));};
+    im.src=url;
+  });
+}
+async function upload(blob){
+  const fd=new FormData(); fd.append('file',blob,'photo.jpg'); fd.append('upload_preset',UPLOAD_PRESET);
+  const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:'POST',body:fd});
+  const j=await r.json(); if(!r.ok||!j.secure_url) throw new Error(j.error?.message||'upload');
+  return j.secure_url;
+}
+$('files').addEventListener('change',async e=>{
+  const fl=[...e.target.files]; if(!fl.length) return;
+  $('savebtn').disabled=true; let n=0;
+  for(const f of fl){
+    $('upstat').textContent=` جاري رفع ${++n} من ${fl.length}…`;
+    try{ imgs.push(await upload(await shrink(f))); drawThumbs(); }
+    catch(err){ alert('فشل رفع صورة: '+err.message); }
+  }
+  $('upstat').textContent=' ✓ تم'; setTimeout(()=>$('upstat').textContent='',2500);
+  e.target.value=''; $('savebtn').disabled=false;
+});
+
+/* ---------- الحفظ ---------- */
 window.save=async()=>{
   const o={cat:$('cat').value,title:$('title').value.trim(),price:$('price').value,
-    city:$('city').value,phone:$('phone').value,img:$('img').value,desc:$('desc').value};
+    city:$('city').value,phone:$('phone').value,desc:$('desc').value,imgs:imgs,img:imgs[0]||''};
   if(!o.title) return alert('اكتب العنوان');
   const id=$('eid').value;
   if(id) await updateDoc(doc(db,'listings',id),o);
   else await addDoc(collection(db,'listings'),{...o,active:true,createdAt:serverTimestamp()});
-  ['eid','title','price','city','phone','img','desc'].forEach(k=>$(k).value='');
+  ['eid','title','price','city','phone','desc'].forEach(k=>$(k).value=''); imgs=[]; drawThumbs();
   load();
 };
 window.edit=id=>{
   const x=data.find(i=>i.id===id);
   $('eid').value=id;
-  ['cat','title','price','city','phone','img','desc'].forEach(k=>$(k).value=x[k]||'');
-  scrollTo(0,0);
+  ['cat','title','price','city','phone','desc'].forEach(k=>$(k).value=x[k]||'');
+  imgs=[...imgsOf(x)]; drawThumbs(); scrollTo(0,0);
 };
 window.toggle=async(id,v)=>{await updateDoc(doc(db,'listings',id),{active:v});load();};
 window.del=async id=>{if(confirm('متأكد؟')){await deleteDoc(doc(db,'listings',id));load();}};
 
 /* ===== كارت الولاء: كل 5 معاملات معتمدة، السادسة مجانية ===== */
-const norm=p=>{let d=String(p).replace(/\D/g,'');
+const norm=p=>{let d=String(p).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
   if(d.startsWith('0020')) d=d.slice(4); else if(d.startsWith('20')&&d.length===12) d=d.slice(2);
   if(d.length===10&&d.startsWith('1')) d='0'+d; return d;};
 const starsRow=n=>'★'.repeat(n)+'☆'.repeat(5-n)+' 🎁';
