@@ -87,10 +87,9 @@ button.alt{background:#555;width:auto;padding:6px 12px}
 </div>
 
 <script type="module">
-import {subOptions,catName} from "./common.js";
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {app,db,subOptions,catName} from "./common.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {getFirestore,collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp,deleteField} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp,deleteField} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 /* ===== رفع الصور (Cloudinary - مجاني) =====
    املا القيمتين دول بعد ما تعمل حساب Cloudinary (الشرح في الشات).
@@ -99,17 +98,7 @@ const CLOUD_NAME   = "sagjtyyc";
 const UPLOAD_PRESET = "hayak_unsigned";  // لازم تعمله بنفس الاسم ده في Cloudinary (Unsigned)
 /* ======================================== */
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDehlb9HCx2yKmLBRTUfBm24EDU3zwU5a4",
-  authDomain: "hayak-167c6.firebaseapp.com",
-  projectId: "hayak-167c6",
-  storageBucket: "hayak-167c6.firebasestorage.app",
-  messagingSenderId: "692740438651",
-  appId: "1:692740438651:web:001465d4751e040147c0de",
-  measurementId: "G-4D9BTZWDE7"
-};
-
-const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const auth=getAuth(app);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data=[], imgs=[], phones={}, provs={}, privs={}, reqs=[];
