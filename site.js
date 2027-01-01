@@ -1,5 +1,5 @@
 import {collection,query,where,getDocs,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=4";
+import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=5";
 
 document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';
 if(lang==='en'){
@@ -27,6 +27,7 @@ const catBtn=(k,ic,name)=>`<button class="cat ${cur===k?'on':''}" data-c="${k}">
 function nav(){
   $('cats').innerHTML=catBtn('all','✨',T('كل الخدمات','All Services'))+Object.keys(CATS).map(k=>catBtn(k,CATS[k].ic,catName(k))).join('');
   $('colls').replaceChildren();
+  $('colls').hidden=true;
   $('subs').innerHTML=(CATS[cur]?.subs||[]).map(s=>`<button class="chip ${sub===s[0]?'on':''}" data-s="${esc(s[0])}">${esc(T(s[0],s[1]))}</button>`).join('');
 }
 function view(){
