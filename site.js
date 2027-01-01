@@ -1,5 +1,5 @@
 import {collection,query,where,getDocs,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice} from "./common.js?v=2";
+import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice} from "./common.js?v=3";
 
 document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';
 if(lang==='en'){
