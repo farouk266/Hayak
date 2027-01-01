@@ -33,6 +33,21 @@ button.alt{background:#555;width:auto;padding:6px 12px}
   <div class="box"><h3>الطلبات</h3><div id="reqs"></div></div>
   <div class="box"><h3>شركاء بانتظار المراجعة</h3><div id="provs"></div></div>
   <div class="box">
+    <h3>تقييمات البائعين والوسطاء (البروكرز)</h3>
+    <form id="internalReviewForm">
+      <select id="reviewProvider" required><option value="">اختر الشريك</option></select>
+      <input id="internalReviewer" required maxlength="80" placeholder="اسم المراجع">
+      <select id="internalRating" required aria-label="التقييم من 1 إلى 5">
+        <option value="">اختر التقييم</option><option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">2 نجوم</option><option value="1">نجمة واحدة</option>
+      </select>
+      <input id="internalListing" maxlength="128" placeholder="رقم الإعلان (اختياري)">
+      <input id="internalOrder" maxlength="80" placeholder="مرجع الطلب (اختياري)">
+      <textarea id="internalComment" required maxlength="1000" rows="3" placeholder="التعليق"></textarea>
+      <button id="internalReviewSubmit">إضافة تقييم داخلي معتمد</button>
+    </form>
+    <div id="reviews"></div>
+  </div>
+  <div class="box">
     <h3>إضافة / تعديل إعلان</h3>
     <input type="hidden" id="eid">
     <select id="cat">
@@ -89,7 +104,7 @@ button.alt{background:#555;width:auto;padding:6px 12px}
 <script type="module">
 import {app,db,subOptions,catName} from "./common.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp,deleteField} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,addDoc,updateDoc,deleteDoc,doc,getDocs,getDoc,setDoc,runTransaction,serverTimestamp,deleteField,query,where} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 /* ===== رفع الصور (Cloudinary - مجاني) =====
    املا القيمتين دول بعد ما تعمل حساب Cloudinary (الشرح في الشات).
@@ -101,7 +116,7 @@ const UPLOAD_PRESET = "hayak_unsigned";  // لازم تعمله بنفس الا�
 const auth=getAuth(app);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let data=[], imgs=[], phones={}, provs={}, privs={}, reqs=[];
+let data=[], imgs=[], phones={}, provs={}, privs={}, reqs=[], reviews=[];
 const subs=()=>$('sub').innerHTML=subOptions($('cat').value); $('cat').addEventListener('change',subs); subs();
 const canUpload=!!(CLOUD_NAME&&UPLOAD_PRESET);
 if(!canUpload){ $('upnote').style.display='block'; $('files').disabled=true; }
@@ -117,8 +132,9 @@ onAuthStateChanged(auth,u=>{
 const all=async n=>(await getDocs(collection(db,n))).docs.map(d=>({id:d.id,...d.data()}));
 const ST={new:'جديد',confirmed:'مؤكد',done:'تم التنفيذ',cancelled:'ملغي'};
 async function load(){
-  const [l,lp,pv,pr,rq]=await Promise.all(['listings','listing_private','providers','private','requests'].map(all));
+  const [l,lp,pv,pr,rq,rv]=await Promise.all(['listings','listing_private','providers','private','requests','reviews'].map(all));
   data=l; phones=Object.fromEntries(lp.map(x=>[x.id,x.phone])); provs=Object.fromEntries(pv.map(x=>[x.id,x])); privs=Object.fromEntries(pr.map(x=>[x.id,x]));
+  reviews=rv.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   reqs=rq.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   const waiting=pv.filter(x=>!x.approved);
   $('stats').innerHTML=`طلبات جديدة: <b>${rq.filter(x=>x.status==='new').length}</b> | مؤكدة: <b>${rq.filter(x=>x.status==='confirmed').length}</b> | تم تنفيذها: <b>${rq.filter(x=>x.status==='done').length}</b><br>إعلانات بانتظار المراجعة: <b>${l.filter(x=>x.status==='pending').length}</b> | شركاء: <b>${waiting.length}</b>`;
@@ -127,10 +143,59 @@ async function load(){
   $('reqs').innerHTML=reqs.map(x=>`<div class="item"><b>${esc(x.ref)}</b> - ${esc(x.name)} - <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a><br>
     <small>${esc(catName(x.cat))} ${esc(x.sub)} ${esc(x.listingTitle)}<br>${esc(x.date)} ${esc(x.address)}<br>${esc(x.details)}<br>${x.providerId?'الشريك: '+esc(provs[x.providerId]?.name)+' '+esc(privs[x.providerId]?.phone):(phones[x.listingId]?'رقم مقدم الخدمة: '+esc(phones[x.listingId]):'')}</small>
     <select onchange="setStatus('${esc(x.id)}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${x.status===k?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')||'لا توجد طلبات';
+  renderReviews();
   render();
 }
 window.approveProv=async id=>{if(confirm('اعتماد صفحة الشريك؟')){await updateDoc(doc(db,'providers',id),{approved:true});load();}};
 window.setStatus=async(id,v)=>{await updateDoc(doc(db,'requests',id),{status:v});load();};
+function renderReviews(){
+  $('reviewProvider').innerHTML='<option value="">اختر الشريك</option>'+Object.entries(provs).filter(([,p])=>p.approved).map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)} (${esc(id)})</option>`).join('');
+  $('reviews').innerHTML=reviews.map(r=>`<div class="item">
+    <b>${esc(provs[r.providerId]?.name||r.providerName||r.providerId)}</b> — ${esc(r.reviewerName)} — ${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))} (${esc(r.source==='client'?'تقييم عميل':'تقييم داخلي')})
+    <div><small>${esc(r.listingId?'الإعلان: '+r.listingId:'')}${r.orderRef?' | المرجع: '+esc(r.orderRef):''}</small></div>
+    <div>${esc(r.comment)}</div><small>${r.approved?'معتمد':'بانتظار الاعتماد'}</small><br>
+    ${r.approved?'':`<button class="alt" data-review-action="approve" data-review-id="${esc(r.id)}">اعتماد</button>`}
+    <button class="del" data-review-action="delete" data-review-id="${esc(r.id)}">حذف</button>
+  </div>`).join('')||'لا توجد تقييمات';
+}
+async function recalcProviderRating(providerId){
+  const snap=await getDocs(query(collection(db,'reviews'),where('providerId','==',providerId)));
+  const ratings=snap.docs.map(d=>d.data()).filter(r=>r.approved===true&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5).map(r=>r.rating);
+  const ratingCount=ratings.length,ratingAvg=ratingCount?ratings.reduce((sum,r)=>sum+r,0)/ratingCount:0;
+  await updateDoc(doc(db,'providers',providerId),{ratingAvg,ratingCount});
+}
+async function reviewAction(action,id){
+  const review=reviews.find(r=>r.id===id);
+  if(!review)return;
+  try{
+    if(action==='approve')await updateDoc(doc(db,'reviews',id),{approved:true});
+    else if(action==='delete'&&confirm('حذف هذا التقييم؟'))await deleteDoc(doc(db,'reviews',id));
+    else return;
+    await recalcProviderRating(review.providerId);
+    await load();
+  }catch(err){alert('تعذر تحديث التقييم أو إعادة حساب التقييم العام.');}
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-review-action]');
+  if(button)reviewAction(button.dataset.reviewAction,button.dataset.reviewId);
+});
+$('internalReviewForm').onsubmit=async e=>{
+  e.preventDefault();
+  const providerId=$('reviewProvider').value,provider=provs[providerId];
+  if(!provider){alert('اختر شريكاً معتمداً.');return;}
+  const button=$('internalReviewSubmit');button.disabled=true;
+  try{
+    await addDoc(collection(db,'reviews'),{
+      providerId,providerName:provider.name,listingId:$('internalListing').value.trim(),orderRef:$('internalOrder').value.trim(),
+      rating:Number($('internalRating').value),reviewerName:$('internalReviewer').value.trim(),comment:$('internalComment').value.trim(),
+      source:'internal',approved:true,createdAt:serverTimestamp()
+    });
+    await recalcProviderRating(providerId);
+    e.target.reset();
+    await load();
+  }catch(err){alert('تعذر إضافة التقييم الداخلي أو إعادة حساب التقييم العام.');}
+  finally{button.disabled=false;}
+};
 window.movePhones=async()=>{let n=0;for(const x of data){if(x.phone===undefined)continue;if(x.phone){await setDoc(doc(db,'listing_private',x.id),{phone:x.phone});n++;}await updateDoc(doc(db,'listings',x.id),{phone:deleteField()});}alert('تم نقل '+n+' رقم');load();};
 const imgsOf=x=>Array.isArray(x.imgs)&&x.imgs.length?x.imgs:(x.img?[x.img]:[]);
 window.render=()=>{

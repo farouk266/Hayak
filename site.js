@@ -1,5 +1,5 @@
-import {collection,query,where,getDocs,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=5";
+import {collection,query,where,getDocs,doc,getDoc,setDoc,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=6";
 
 document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';
 if(lang==='en'){
@@ -95,10 +95,49 @@ async function provider(){
   if(!pid) return;
   const s=await getDoc(doc(db,'providers',pid)); if(!s.exists()) return;
   const p=s.data();
+  const reviewSnap=await getDocs(query(collection(db,'reviews'),where('providerId','==',pid),where('approved','==',true)));
+  const reviews=reviewSnap.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  const rawAvg=Number(p.ratingAvg),rawCount=Number(p.ratingCount);
+  const avg=Number.isFinite(rawAvg)&&rawAvg>=0&&rawAvg<=5?rawAvg:0;
+  const count=Number.isSafeInteger(rawCount)&&rawCount>=0?rawCount:0;
   $('top').style.display='none';
   $('cats').style.marginTop='16px';
   $('prov').innerHTML=`<div class="prov"><div class="cover" ${okUrl(p.cover)?`style="background-image:url('${esc(encodeURI(p.cover))}')"`:''}></div><div class="info">${okUrl(p.photo)?`<img class="av" src="${esc(opt(p.photo,200))}" alt="">`:'<div class="av"></div>'}
-    <h2 style="margin:6px 0 0">${esc(p.name)}</h2><div class="mu">${esc(typeName(p.type))}${p.city?' • '+esc(p.city):''}</div><p style="white-space:pre-wrap">${esc(p.bio)}</p></div></div>`;
+    <h2 style="margin:6px 0 0">${esc(p.name)}</h2><div class="mu">${esc(typeName(p.type))}${p.city?' • '+esc(p.city):''}</div>
+    <div class="ratingBadge" aria-label="${T('التقييم','Rating')}">${avg.toFixed(1)} ★ <span>(${count} ${T('تقييم','reviews')})</span></div>
+    <p style="white-space:pre-wrap">${esc(p.bio)}</p></div>
+    <div class="review-area"><h3>${T('التقييمات المعتمدة','Approved reviews')}</h3>
+      <div class="review-list">${reviews.length?reviews.map(r=>`<article class="review"><b>${esc(r.reviewerName)}</b><div class="review-stars" aria-label="${esc(r.rating)} / 5">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}${'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0)))}</div><p>${esc(r.comment)}</p></article>`).join(''):`<p class="mu">${T('لا توجد تقييمات معتمدة بعد.','No approved reviews yet.')}</p>`}</div>
+      <form class="review-form" id="reviewForm"><h3>${T('أرسل تقييمك','Write a review')}</h3>
+        <input id="reviewerName" required maxlength="80" placeholder="${T('اسمك','Your name')}">
+        <select id="reviewRating" required aria-label="${T('التقييم من 1 إلى 5','Rating from 1 to 5')}">
+          <option value="">${T('اختر التقييم','Select a rating')}</option>
+          <option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
+        </select>
+        <input id="reviewListing" maxlength="128" placeholder="${T('رقم الإعلان (اختياري)','Listing ID (optional)')}">
+        <input id="reviewOrder" maxlength="80" placeholder="${T('مرجع الطلب (اختياري)','Order reference (optional)')}">
+        <textarea id="reviewComment" required maxlength="1000" rows="4" placeholder="${T('اكتب تجربتك','Share your experience')}"></textarea>
+        <button class="btn g" id="reviewSubmit">${T('إرسال للمراجعة','Submit for moderation')}</button><div id="reviewMessage" role="status"></div>
+        <small class="mu">${T('سيظهر التقييم بعد مراجعته واعتماده.','Your review will appear after moderation.')}</small>
+      </form>
+    </div></div>`;
+  $('reviewForm').onsubmit=async e=>{
+    e.preventDefault();
+    const button=$('reviewSubmit'),message=$('reviewMessage');
+    button.disabled=true;
+    try{
+      await addDoc(collection(db,'reviews'),{
+        providerId:pid,providerName:p.name,listingId:$('reviewListing').value.trim(),orderRef:$('reviewOrder').value.trim(),
+        rating:Number($('reviewRating').value),reviewerName:$('reviewerName').value.trim(),comment:$('reviewComment').value.trim(),
+        source:'client',approved:false,createdAt:serverTimestamp()
+      });
+      $('reviewForm').reset();
+      message.textContent=T('تم إرسال تقييمك للمراجعة.','Your review was submitted for moderation.');
+    }catch(err){
+      message.textContent=T('تعذر إرسال التقييم. حاول مرة أخرى.','Could not submit the review. Please try again.');
+      button.disabled=false;
+    }
+  };
 }
 try{
   const s=await getDocs(query(collection(db,'listings'),where('active','==',true)));

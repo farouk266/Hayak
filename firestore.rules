@@ -11,6 +11,35 @@ service cloud.firestore {
         && request.resource.data.providerName == get(/databases/$(db)/documents/providers/$(request.auth.uid)).data.name;
     }
 
+    function validClientReview() {
+      return request.resource.data.keys().hasOnly([
+          'providerId','providerName','listingId','orderRef','rating',
+          'reviewerName','comment','source','approved','createdAt'
+        ])
+        && request.resource.data.providerId is string
+        && request.resource.data.providerId.size() > 0
+        && request.resource.data.providerId.size() <= 128
+        && exists(/databases/$(db)/documents/providers/$(request.resource.data.providerId))
+        && get(/databases/$(db)/documents/providers/$(request.resource.data.providerId)).data.approved == true
+        && request.resource.data.providerName == get(/databases/$(db)/documents/providers/$(request.resource.data.providerId)).data.name
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 128
+        && request.resource.data.orderRef is string
+        && request.resource.data.orderRef.size() <= 80
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.reviewerName is string
+        && request.resource.data.reviewerName.size() > 0
+        && request.resource.data.reviewerName.size() <= 80
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() > 0
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.source == 'client'
+        && request.resource.data.approved == false
+        && request.resource.data.createdAt is timestamp;
+    }
+
     match /listings/{id} {
       allow read: if resource.data.active == true || admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
       allow create: if admin() || pendingMine();
@@ -20,8 +49,17 @@ service cloud.firestore {
     match /providers/{uid} {
       allow get: if me(uid) || admin() || resource.data.approved == true;
       allow list: if admin();
-      allow create, update: if admin() || (me(uid) && request.resource.data.approved == false);
+      allow create: if admin() || (me(uid) && request.resource.data.approved == false
+        && !('ratingAvg' in request.resource.data) && !('ratingCount' in request.resource.data));
+      allow update: if admin() || (me(uid)
+        && request.resource.data.approved == resource.data.approved
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ratingAvg','ratingCount']));
       allow delete: if admin();
+    }
+    match /reviews/{id} {
+      allow read: if admin() || resource.data.approved == true;
+      allow create: if admin() || validClientReview();
+      allow update, delete: if admin();
     }
     match /private/{uid} {
       allow read, write: if admin() || me(uid);
