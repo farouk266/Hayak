@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <meta http-equiv="refresh" content="0;url=../account.html?v=7">
+  <title>Account | Hayak</title>
+</head>
+<body>
+  <p>Opening your Hayak account… <a href="../account.html?v=7">Continue</a></p>
+  <script>
+    const target=new URL('../account.html',location.href);
+    target.searchParams.set('v','7');
+    new URLSearchParams(location.search).forEach((value,key)=>target.searchParams.set(key,value));
+    location.replace(target.href);
+  </script>
+</body>
+</html>

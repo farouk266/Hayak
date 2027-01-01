@@ -1,84 +1,149 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    function admin() {
-      return request.auth != null && (
-        request.auth.token.email in ["farooq8153@gmail.com"] ||
-        request.auth.token.role in ["admin", "super_admin"]
-      );
-    }
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title>حسابي | حياك</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--green:#0a7d4f;--dark:#06573a;--ink:#14202b;--muted:#667585;--line:#e4e9ee;--bg:#f5f7f9}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px Cairo,Tahoma,sans-serif}
+    header{background:#fff;border-bottom:1px solid var(--line);padding:12px 18px}header a{color:var(--dark);font-weight:800;text-decoration:none}
+    main{max-width:680px;margin:32px auto;padding:0 16px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 4px 18px #14202b0b}
+    h1,h2{margin:0 0 8px}p{color:var(--muted);margin:0 0 18px}.tabs{display:flex;gap:8px;margin:18px 0}
+    button,.button{border:0;border-radius:10px;padding:10px 16px;background:var(--green);color:white;font:700 15px Cairo,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+    .tabs button{background:#eef3f1;color:var(--dark)}.tabs button[aria-pressed=true]{background:var(--green);color:white}
+    label{display:grid;gap:4px;margin:12px 0;font-weight:700}input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:500 15px Cairo,sans-serif}
+    textarea{min-height:100px;resize:vertical}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row button,.row a{flex:1;text-align:center}
+    [hidden]{display:none!important}.status{min-height:24px;margin-top:12px;color:#a33}.hint{font-size:13px}.badge{display:inline-block;background:#fff3cd;color:#755600;border-radius:99px;padding:3px 10px;font-size:13px}
+    @media(max-width:520px){.card{padding:18px}.row{display:grid}}
+  </style>
+</head>
+<body>
+  <header><a href="index.html">حياك | الرئيسية</a></header>
+  <main>
+    <section class="card" id="auth-card">
+      <h1>حساب حياك</h1>
+      <p>سجّل الدخول أو أنشئ حساباً لمتابعة خدماتك وملفك الشخصي.</p>
+      <div class="tabs" role="group" aria-label="نوع الحساب">
+        <button id="login-tab" type="button" aria-pressed="true">دخول</button>
+        <button id="register-tab" type="button" aria-pressed="false">حساب جديد</button>
+      </div>
+      <form id="auth-form">
+        <label id="name-wrap" hidden>الاسم<input id="auth-name" maxlength="80" autocomplete="name"></label>
+        <label>البريد الإلكتروني<input id="auth-email" type="email" required autocomplete="email"></label>
+        <label>كلمة المرور<input id="auth-password" type="password" required minlength="6" autocomplete="current-password"></label>
+        <button id="auth-submit" type="submit">دخول</button>
+      </form>
+      <div class="status" id="auth-status" role="status" aria-live="polite"></div>
+    </section>
 
-    function me(uid) {
-      return request.auth != null && request.auth.uid == uid;
-    }
+    <section class="card" id="profile-card" hidden>
+      <h1>ملفي الشخصي</h1>
+      <p id="signed-in"></p>
+      <form id="profile-form">
+        <label>الاسم<input id="profile-name" required maxlength="80" autocomplete="name"></label>
+        <label>رقم الهاتف<input id="profile-phone" type="tel" maxlength="20" autocomplete="tel"></label>
+        <label>نوع الحساب
+          <select id="profile-type">
+            <option value="owner">مالك</option><option value="broker">سمسار / وسيط</option>
+            <option value="provider">مقدم خدمة</option><option value="lawyer">محامٍ</option>
+            <option value="law_firm">مكتب محاماة</option><option value="company">شركة</option>
+          </select>
+        </label>
+        <label>المحافظة / المنطقة<input id="profile-city" maxlength="80"></label>
+        <label>نبذة<textarea id="profile-bio" maxlength="1000"></textarea></label>
+        <p class="hint" id="lawyer-note" hidden>يُتاح تقديم الخدمات القانونية بعد اعتماد الحساب والتحقق من الترخيص. لا تمثل المنصة مكتب محاماة ولا تقدم استشارة قانونية.</p>
+        <div class="row"><button id="profile-save" type="submit">حفظ الملف</button><a class="button" href="properties.html">إدارة عقاراتي</a></div>
+      </form>
+      <div class="row"><button id="signout" type="button">تسجيل الخروج</button></div>
+      <div class="status" id="profile-status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module">
+    import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import {app,db} from "./common.js?v=7";
 
-    function pendingMine() {
-      return me(request.resource.data.ownerId)
-        && request.resource.data.active == false
-        && request.resource.data.status == 'pending'
-        && !('phone' in request.resource.data)
-        && request.resource.data.providerName == get(/databases/$(db)/documents/providers/$(request.auth.uid)).data.name;
+    const auth=getAuth(app),$=id=>document.getElementById(id);
+    const next=new URLSearchParams(location.search).get('next');
+    let registering=false,currentUser=null;
+    function setMode(value){
+      registering=value;
+      $('name-wrap').hidden=!value;
+      $('auth-name').required=value;
+      $('login-tab').setAttribute('aria-pressed',String(!value));
+      $('register-tab').setAttribute('aria-pressed',String(value));
+      $('auth-submit').textContent=value?'إنشاء الحساب':'دخول';
+      $('auth-password').autocomplete=value?'new-password':'current-password';
+      $('auth-status').textContent='';
     }
-
-    match /listings/{id} {
-      allow read: if resource.data.active == true || admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
-      allow create: if admin() || pendingMine();
-      allow update: if admin() || (me(resource.data.ownerId) && pendingMine());
-      allow delete: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
-    }
-
-    match /providers/{uid} {
-      allow get: if me(uid) || admin() || resource.data.approved == true;
-      allow list: if admin();
-      allow create: if admin() || (me(uid) && request.resource.data.approved == false);
-      allow update: if admin() || (me(uid) && request.resource.data.approved == resource.data.approved);
-      allow delete: if admin();
-    }
-
-    match /private/{uid} {
-      allow read, write: if admin() || me(uid);
-    }
-
-    match /listing_private/{id} {
-      allow read, write: if admin();
-    }
-
-    match /requests/{id} {
-      allow create: if request.resource.data.status == 'new'
-        && request.resource.data.ref == id
-        && request.resource.data.name is string && request.resource.data.name.size() <= 80
-        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
-        && request.resource.data.details is string && request.resource.data.details.size() <= 1000
-        && request.resource.data.address is string && request.resource.data.address.size() <= 200
-        && request.resource.data.keys().hasOnly(['ref','status','name','phone','address','date','details','cat','sub','listingId','listingTitle','providerId','createdAt']);
-      allow read, update, delete: if admin();
-    }
-
-    match /loyalty/{id} {
-      allow get: if true;
-      allow list, write: if admin();
-    }
-
-    match /deals/{id} {
-      allow read, write: if admin();
-    }
-
-    match /users/{uid} {
-      allow read: if me(uid) || admin();
-      allow create: if me(uid) && !('roles' in request.resource.data);
-      allow update: if admin() || (me(uid) && request.resource.data.roles == resource.data.roles);
-      allow delete: if admin();
-    }
-
-    match /properties/{id} {
-      allow read: if admin() || (request.auth != null && (resource.data.ownerId == request.auth.uid || resource.data.brokerId == request.auth.uid));
-      allow create: if admin() || (request.auth != null && request.resource.data.ownerId == request.auth.uid);
-      allow update: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == resource.data.ownerId);
-      allow delete: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
-    }
-
-    match /property_maintenance/{id} {
-      allow read, write: if admin() || (request.auth != null && request.resource.data.ownerId == request.auth.uid);
-    }
-  }
-}
+    $('login-tab').onclick=()=>setMode(false);
+    $('register-tab').onclick=()=>setMode(true);
+    $('profile-type').onchange=()=>{$('lawyer-note').hidden=!['lawyer','law_firm'].includes($('profile-type').value);};
+    $('auth-form').onsubmit=async event=>{
+      event.preventDefault();
+      $('auth-submit').disabled=true;
+      $('auth-status').textContent='';
+      try{
+        const email=$('auth-email').value.trim(),password=$('auth-password').value;
+        if(registering){
+          const credential=await createUserWithEmailAndPassword(auth,email,password);
+          await updateProfile(credential.user,{displayName:$('auth-name').value.trim()});
+        }else await signInWithEmailAndPassword(auth,email,password);
+      }catch(error){
+        $('auth-status').textContent=error.code==='auth/email-already-in-use'?'هذا البريد مسجل بالفعل.':
+          error.code==='auth/invalid-credential'?'البريد أو كلمة المرور غير صحيحة.':'تعذر إتمام العملية. تحقق من البيانات وحاول مرة أخرى.';
+      }finally{$('auth-submit').disabled=false;}
+    };
+    $('profile-form').onsubmit=async event=>{
+      event.preventDefault();
+      if(!currentUser)return;
+      $('profile-save').disabled=true;
+      $('profile-status').textContent='';
+      try{
+        const providerRef=doc(db,'providers',currentUser.uid),privateRef=doc(db,'private',currentUser.uid);
+        const [providerSnap,privateSnap]=await Promise.all([getDoc(providerRef),getDoc(privateRef)]);
+        const previous=providerSnap.exists()?providerSnap.data():{};
+        const name=$('profile-name').value.trim(),type=$('profile-type').value;
+        await Promise.all([
+          setDoc(providerRef,{name,type,city:$('profile-city').value.trim(),bio:$('profile-bio').value.trim(),
+            approved:providerSnap.exists()?previous.approved:false,updatedAt:serverTimestamp()}, {merge:true}),
+          setDoc(privateRef,{phone:$('profile-phone').value.trim(),email:currentUser.email||'',updatedAt:serverTimestamp()},{merge:true})
+        ]);
+        if(currentUser.displayName!==name)await updateProfile(currentUser,{displayName:name});
+        $('profile-status').textContent='تم حفظ الملف الشخصي.';
+      }catch(error){
+        $('profile-status').textContent='تعذر حفظ الملف. حاول مرة أخرى أو تواصل مع فريق حياك.';
+      }finally{$('profile-save').disabled=false;}
+    };
+    $('signout').onclick=()=>signOut(auth).catch(()=>{$('profile-status').textContent='تعذر تسجيل الخروج.';});
+    onAuthStateChanged(auth,async user=>{
+      currentUser=user;
+      $('auth-card').hidden=!!user;
+      $('profile-card').hidden=!user;
+      if(!user)return;
+      if(next==='legal'){location.replace('legal.html');return;}
+      $('signed-in').textContent=user.email||'';
+      $('profile-name').value=user.displayName||'';
+      try{
+        const [providerSnap,privateSnap]=await Promise.all([
+          getDoc(doc(db,'providers',user.uid)),getDoc(doc(db,'private',user.uid))
+        ]);
+        if(providerSnap.exists()){
+          const p=providerSnap.data();
+          $('profile-name').value=p.name||user.displayName||'';
+          $('profile-type').value=p.type||'owner';
+          $('profile-city').value=p.city||'';
+          $('profile-bio').value=p.bio||'';
+          $('lawyer-note').hidden=!['lawyer','law_firm'].includes(p.type);
+        }
+        if(privateSnap.exists())$('profile-phone').value=privateSnap.data().phone||'';
+      }catch(error){$('profile-status').textContent='تعذر تحميل بيانات الملف الشخصي.';}
+    });
+  </script>
+</body>
+</html>

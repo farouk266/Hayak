@@ -54,6 +54,8 @@ button.del{background:#FEF2F2;color:var(--danger);border:1px solid #FECACA;curso
     <div class="navlinks">
       <a href="index.html">الرئيسية</a>
       <a href="account.html">حسابي</a>
+      <a href="reminders.html">التذكيرات</a>
+      <a href="legal.html">الخدمات القانونية</a>
       <select class="chip" id="curr" aria-label="Currency"></select>
       <button class="chip" id="out" hidden>خروج</button>
     </div>
@@ -107,6 +109,10 @@ button.del{background:#FEF2F2;color:var(--danger);border:1px solid #FECACA;curso
         <input id="city" required maxlength="80" placeholder="المحافظة / المنطقة">
         <input id="area" type="number" min="1" placeholder="المساحة بالمتر المربع (اختياري)">
         <input id="rent" type="number" min="0" placeholder="الإيجار الشهري المتوقع (ج.م)">
+        <label class="muted" for="rentDueAt">موعد استحقاق الإيجار القادم</label>
+        <input id="rentDueAt" type="date">
+        <label class="muted" for="maintenanceDueAt">موعد متابعة الصيانة (اختياري)</label>
+        <input id="maintenanceDueAt" type="date">
         <input id="tenant" maxlength="80" placeholder="اسم المستأجر الحالي (إن وجد)">
         <textarea id="notes" rows="3" maxlength="600" placeholder="ملاحظات عن حالة العقار أو موعد انتهاء العقد..."></textarea>
         <button class="primary" id="savebtn">حفظ العقار</button>
@@ -119,7 +125,8 @@ button.del{background:#FEF2F2;color:var(--danger);border:1px solid #FECACA;curso
 <script type="module">
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {collection,query,where,getDocs,addDoc,updateDoc,deleteDoc,doc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {app,db,$,esc,currencyOptions,setUserCurrency,formatPrice} from "./common.js";
+import {app,db,$,esc,currencyOptions,setUserCurrency,formatPrice} from "./common.js?v=7";
+import {syncContextReminder} from "./reminders.js?v=1";
 
 const auth=getAuth(app);
 let me=null, props=[];
@@ -179,7 +186,7 @@ function render(){
           <button class="alt" onclick="editProp('${x.id}')">تعديل</button>
           <a href="index.html"><button type="button" class="alt">🧰 طلب صيانة/تنظيف</button></a>
           <a href="index.html"><button type="button" class="alt">🛋️ تأثيث</button></a>
-          <a href="index.html"><button type="button" class="alt">⚖️ مراجعة عقد</button></a>
+          <a href="legal.html"><button type="button" class="alt">⚖️ مراجعة عقد</button></a>
           <button class="del" onclick="delProp('${x.id}')">حذف</button>
         </div>
       </div>`;
@@ -214,13 +221,26 @@ $('pf').onsubmit=async e=>{
     city:$('city').value.trim(),
     area:$('area').value?Number($('area').value):null,
     rent:$('rent').value?Number($('rent').value):0,
+    rentDueAt:$('rentDueAt').value,
+    maintenanceDueAt:$('maintenanceDueAt').value,
     tenant:$('tenant').value.trim(),
     notes:$('notes').value.trim()
   };
   try{
     const id=$('pid').value;
+    let propertyId=id;
     if(id) await updateDoc(doc(db,'properties',id),{...o,updatedAt:serverTimestamp()});
-    else await addDoc(collection(db,'properties'),{...o,createdAt:serverTimestamp()});
+    else propertyId=(await addDoc(collection(db,'properties'),{...o,createdAt:serverTimestamp()})).id;
+    try{
+      await Promise.all([
+        syncContextReminder({ownerUid:me.uid,kind:'rent_due',source:'property',resourceId:propertyId,
+          dueAt:o.rentDueAt,summary:`استحقاق إيجار: ${o.title}`,active:o.status==='occupied'&&!!o.rentDueAt}),
+        syncContextReminder({ownerUid:me.uid,kind:'maintenance',source:'property',resourceId:propertyId,
+          dueAt:o.maintenanceDueAt,summary:`متابعة صيانة: ${o.title}`,active:o.status==='maintenance'&&!!o.maintenanceDueAt})
+      ]);
+    }catch(error){
+      alert('تم حفظ العقار، لكن تعذرت مزامنة تذكير الإيجار أو الصيانة.');
+    }
     resetForm();
     await load();
   }catch(err){
@@ -240,7 +260,7 @@ $('cancelbtn').onclick=resetForm;
 window.editProp=id=>{
   const x=props.find(i=>i.id===id); if(!x) return;
   $('pid').value=id;
-  ['title','ptype','status','city','area','rent','tenant','notes'].forEach(k=>$(k).value=x[k]??'');
+  ['title','ptype','status','city','area','rent','rentDueAt','maintenanceDueAt','tenant','notes'].forEach(k=>$(k).value=x[k]??'');
   $('ftitle').textContent='تعديل العقار';
   $('cancelbtn').hidden=false;
   scrollTo({top:0,behavior:'smooth'});
