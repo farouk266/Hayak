@@ -17,15 +17,13 @@ export const store = {
 export const lang = store.get('hayak_lang')==='en' ? 'en' : 'ar';
 export const T = (ar,en) => lang==='en' ? en : ar;
 
-/* ===== نظام تعدد العملات (Multi-Currency) ===== */
 export const CURRENCIES = {
-  EGP: { code:'EGP', rate:1,      symAr:'ج.م', symEn:'EGP', ar:'مصر (ج.م)',   en:'Egypt (EGP)' },
-  USD: { code:'USD', rate:0.020,  symAr:'$',   symEn:'$',   ar:'دولار أمريكي', en:'US Dollar (USD)' },
-  EUR: { code:'EUR', rate:0.019,  symAr:'€',   symEn:'€',   ar:'يورو أوروبي',  en:'Euro (EUR)' },
-  SAR: { code:'SAR', rate:0.075,  symAr:'ر.س', symEn:'SAR', ar:'ريال سعودي',   en:'Saudi Riyal (SAR)' },
-  KWD: { code:'KWD', rate:0.0061, symAr:'د.ك', symEn:'KWD', ar:'دينار كويتي',  en:'Kuwaiti Dinar (KWD)' }
+  EGP: { code:'EGP', rate:1, symAr:'ج.م', symEn:'EGP', ar:'مصر (ج.م)', en:'Egypt (EGP)' },
+  USD: { code:'USD', rate:0.020, symAr:'$', symEn:'$', ar:'دولار أمريكي', en:'US Dollar (USD)' },
+  EUR: { code:'EUR', rate:0.019, symAr:'€', symEn:'€', ar:'يورو أوروبي', en:'Euro (EUR)' },
+  SAR: { code:'SAR', rate:0.075, symAr:'ر.س', symEn:'SAR', ar:'ريال سعودي', en:'Saudi Riyal (SAR)' },
+  KWD: { code:'KWD', rate:0.0061, symAr:'د.ك', symEn:'KWD', ar:'دينار كويتي', en:'Kuwaiti Dinar (KWD)' }
 };
-
 export const userCurrency = () => {
   const c = store.get('hayak_curr') || 'EGP';
   return CURRENCIES[c] ? c : 'EGP';
@@ -33,32 +31,21 @@ export const userCurrency = () => {
 export const setUserCurrency = code => {
   if (CURRENCIES[code]) store.set('hayak_curr', code);
 };
-
-/* تحويل السعر لعرض السعر المصري + السعر بعملة العميل الأجنبي إن وجدت */
 export const formatPrice = (rawPrice, targetCurr = userCurrency()) => {
   const str = String(rawPrice ?? '').trim();
   if (!str) return '';
   const num = parseFloat(str.replace(/[^\d.]/g, ''));
   if (!Number.isFinite(num) || num <= 0) return esc(str);
-
   const egpText = `${num.toLocaleString('en-US')} ${T('ج.م', 'EGP')}`;
   if (targetCurr === 'EGP' || !CURRENCIES[targetCurr]) return egpText;
-
   const cur = CURRENCIES[targetCurr];
   const converted = num * cur.rate;
-  const formattedConv = converted >= 100
-    ? Math.round(converted).toLocaleString('en-US')
-    : converted.toFixed(1);
-  const sym = T(cur.symAr, cur.symEn);
-
-  return `${egpText} <small style="color:#10B981;font-weight:normal">(≈ ${formattedConv} ${sym})</small>`;
+  const formattedConv = converted >= 100 ? Math.round(converted).toLocaleString('en-US') : converted.toFixed(1);
+  return `${egpText} <small style="color:#10B981;font-weight:normal">(≈ ${formattedConv} ${T(cur.symAr, cur.symEn)})</small>`;
 };
 export const currencyOptions = () =>
-  Object.values(CURRENCIES).map(c =>
-    `<option value="${c.code}" ${userCurrency()===c.code?'selected':''}>${esc(T(c.ar,c.en))}</option>`
-  ).join('');
+  Object.values(CURRENCIES).map(c => `<option value="${c.code}" ${userCurrency()===c.code?'selected':''}>${esc(T(c.ar,c.en))}</option>`).join('');
 
-/* الأقسام الأساسية + المجموعات المتخصصة لمنظومة HAYAK */
 export const CATS = {
   cars:{ic:'🚗',ar:'السيارات',en:'Cars & Automotive',subs:[['تأجير سيارات','Car rental'],['غسيل وعناية','Wash & detailing'],['صيانة وإصلاح','Maintenance'],['مساعدة على الطريق','Roadside & towing'],['قطع غيار','Spare parts']]},
   realestate:{ic:'🏠',ar:'الشقق والعقارات',en:'Real Estate',subs:[['إيجار','For rent'],['تمليك','For sale'],['إداري وتجاري','Commercial & admin'],['أراضي','Land']]},
@@ -87,7 +74,6 @@ export const TYPES = {
 };
 export const typeName = t => TYPES[t] ? T(...TYPES[t]) : '';
 
-/* رفع الصور على Cloudinary بعد تصغيرها */
 export async function upload(file){
   const bmp = await createImageBitmap(file), k = Math.min(1,1600/Math.max(bmp.width,bmp.height));
   const c = document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
