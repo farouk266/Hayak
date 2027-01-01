@@ -8,6 +8,9 @@ export const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const okUrl = u => /^https?:\/\//i.test(u||'');
+export const normalizeDigits = s => String(s??'')
+  .replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+  .replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
 
 export const store = {
   get(k){try{return localStorage.getItem(k)}catch(e){return null}},
@@ -31,7 +34,7 @@ export const setUserCurrency = code => {
   if (CURRENCIES[code]) store.set('hayak_curr', code);
 };
 export const formatPrice = (rawPrice, targetCurr = userCurrency()) => {
-  const str = String(rawPrice ?? '').trim();
+  const str = normalizeDigits(rawPrice).trim();
   if (!str) return '';
   const num = parseFloat(str.replace(/[^\d.]/g, ''));
   if (!Number.isFinite(num) || num <= 0) return esc(str);
@@ -57,7 +60,10 @@ export const CATS = {
   care:{ic:'🎁',ar:'حياك كير: الهدايا',en:'HAYAK Care: Gifts',extra:true,subs:[['ورد','Flowers'],['صناديق هدايا','Gift boxes'],['شوكولاتة','Chocolates'],['طلب خاص','Custom request']]}
 };
 export const catName = c => CATS[c] ? T(CATS[c].ar,CATS[c].en) : '';
-export const subName = (c,s) => { const x=CATS[c]?.subs.find(y=>y[0]===s); return x ? T(x[0],x[1]) : (s||''); };
+export const subName = (c,s) => {
+  const x=CATS[c]?.subs.find(y=>y[0]===s||y[1]===s);
+  return x ? T(x[0],x[1]) : (s||'');
+};
 export const catOptions = () => Object.keys(CATS).map(k=>`<option value="${k}">${esc(catName(k))}</option>`).join('');
 export const subOptions = c => `<option value="">${T('التخصص','Specialty')}</option>`+(CATS[c]?.subs||[]).map(s=>`<option value="${esc(s[0])}">${esc(T(s[0],s[1]))}</option>`).join('');
 export const TYPES = {

@@ -1,12 +1,12 @@
 import {collection,query,where,getDocs,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice} from "./common.js?v=3";
+import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=3";
 
 document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';
 if(lang==='en'){
   document.title='HAYAK | Services in Egypt';
   document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en);
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=e.dataset.ph);
-  const b=document.querySelector('.brand'); b.lastChild.textContent=' HAYAK';
+  const b=document.querySelector('.brand'); if(b) b.lastChild.textContent=' HAYAK';
 }
 $('lang').textContent=T('English','عربي');
 $('lang').onclick=()=>{store.set('hayak_lang',lang==='en'?'ar':'en');location.reload();};
@@ -18,7 +18,7 @@ $('float-wa').href=wa(T('السلام عليكم، أرغب في الاستفس�
 
 const opt=(u,w)=>/res\.cloudinary\.com\/.+\/image\/upload\//.test(u)?u.replace('/upload/',`/upload/f_auto,q_auto,w_${w}/`):u;
 const imgsOf=x=>(Array.isArray(x.imgs)&&x.imgs.length?x.imgs:(x.img?[x.img]:[])).filter(okUrl);
-const digits=s=>String(s||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+const digits=s=>normalizeDigits(s);
 const num=p=>{const d=digits(p).replace(/[^\d.]/g,'');return d?parseFloat(d):NaN;};
 const pid=new URLSearchParams(location.search).get('p');
 let items=[],cur='all',sub='';
@@ -75,6 +75,7 @@ function requestForm(i){
 document.addEventListener('click',e=>{
   const r=e.target.closest('[data-req]'); if(r) return requestForm(r.dataset.req);
   if(e.target.id==='hero-req') return requestForm('');
+  const open=e.target.closest('[data-open]'); if(open) return details(+open.dataset.open);
   if(e.target.dataset.full&&$('big')) return void($('big').src=e.target.dataset.full);
   if(e.target.closest('a')) return;
   const c=e.target.closest('[data-c]'); if(c){cur=c.dataset.c;sub='';nav();view();return;}
@@ -83,7 +84,10 @@ document.addEventListener('click',e=>{
   if(e.target===$('modal')) close();
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')close();});
-['q','city','sort'].forEach(i=>$(i).addEventListener('input',view));
+['q','city','sort'].forEach(i=>{
+  $(i).addEventListener('input',view);
+  $(i).addEventListener('change',view);
+});
 nav();
 
 async function provider(){
