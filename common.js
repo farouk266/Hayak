@@ -51,13 +51,13 @@ export const currencyOptions = () =>
 export const CATS = {
   cars:{ic:'🚗',ar:'السيارات',en:'Cars & Automotive',subs:[['تأجير سيارات','Car rental'],['غسيل وعناية','Wash & detailing'],['صيانة وإصلاح','Maintenance'],['مساعدة على الطريق','Roadside & towing'],['قطع غيار','Spare parts']]},
   realestate:{ic:'🏠',ar:'الشقق والعقارات',en:'Real Estate',subs:[['إيجار','For rent'],['تمليك','For sale'],['إداري وتجاري','Commercial & admin'],['أراضي','Land']]},
-  construction:{ic:'🏗️',ar:'المقاولات والتشطيبات',en:'Construction & Finishing',extra:true,subs:[['تشطيب كامل','Full finishing'],['مقاولات عامة','General contracting'],['دهانات وديكور','Painting & decor'],['سباكة وكهرباء','Plumbing & electrical'],['تصميم داخلي','Interior design']]},
-  legal:{ic:'⚖️',ar:'الخدمات القانونية',en:'HAYAK Legal',extra:true,subs:[['عقود عقارية','Real estate contracts'],['تأسيس شركات','Company formation'],['استشارات قانونية','Legal consultations'],['مراجعة مستندات','Document review']]},
-  furniture:{ic:'🛋️',ar:'الأثاث والمفروشات',en:'HAYAK Furniture',extra:true,subs:[['أثاث جديد','New furniture'],['أثاث مستعمل','Used furniture'],['باقات تأثيث شقق','Apartment bundles'],['أجهزة كهربائية','Appliances']]},
+  construction:{ic:'🏗️',ar:'المقاولات والتشطيبات',en:'Construction & Finishing',subs:[['تشطيب كامل','Full finishing'],['مقاولات عامة','General contracting'],['دهانات وديكور','Painting & decor'],['سباكة وكهرباء','Plumbing & electrical'],['تصميم داخلي','Interior design']]},
+  legal:{ic:'⚖️',ar:'الخدمات القانونية',en:'HAYAK Legal',subs:[['عقود عقارية','Real estate contracts'],['تأسيس شركات','Company formation'],['استشارات قانونية','Legal consultations'],['مراجعة مستندات','Document review']]},
+  furniture:{ic:'🛋️',ar:'الأثاث والمفروشات',en:'HAYAK Furniture',subs:[['أثاث جديد','New furniture'],['أثاث مستعمل','Used furniture'],['باقات تأثيث شقق','Apartment bundles'],['أجهزة كهربائية','Appliances']]},
   medical:{ic:'🩺',ar:'الخدمات الطبية',en:'Medical Services',subs:[['أطباء','Doctors'],['معامل وأشعة','Labs & imaging'],['تمريض منزلي','Home nursing']]},
   students:{ic:'🎓',ar:'خدمات الطلبة',en:'Student Services',subs:[['دروس ودورات','Courses'],['سكن طلابي','Housing'],['خدمات دراسية','Study services']]},
-  home:{ic:'🧰',ar:'حياك للمنزل',en:'HAYAK Home',extra:true,subs:[['نظافة','Cleaning'],['غسيل ومفروشات','Laundry & upholstery'],['سباكة','Plumbing'],['كهرباء','Electrical'],['نجارة','Carpentry'],['تكييف وأجهزة','AC & appliances'],['مكافحة حشرات','Pest control'],['نقل وتركيب أثاث','Moving & assembly']]},
-  care:{ic:'🎁',ar:'حياك كير: الهدايا',en:'HAYAK Care: Gifts',extra:true,subs:[['ورد','Flowers'],['صناديق هدايا','Gift boxes'],['شوكولاتة','Chocolates'],['طلب خاص','Custom request']]}
+  home:{ic:'🧰',ar:'حياك للمنزل',en:'HAYAK Home',subs:[['نظافة','Cleaning'],['غسيل ومفروشات','Laundry & upholstery'],['سباكة','Plumbing'],['كهرباء','Electrical'],['نجارة','Carpentry'],['تكييف وأجهزة','AC & appliances'],['مكافحة حشرات','Pest control'],['نقل وتركيب أثاث','Moving & assembly']]},
+  care:{ic:'🎁',ar:'حياك كير: الهدايا',en:'HAYAK Care: Gifts',subs:[['ورد','Flowers'],['صناديق هدايا','Gift boxes'],['شوكولاتة','Chocolates'],['طلب خاص','Custom request']]}
 };
 export const catName = c => CATS[c] ? T(CATS[c].ar,CATS[c].en) : '';
 export const subName = (c,s) => {
