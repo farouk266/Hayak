@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>خدمات حياك القانونية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#14202b;font:16px Cairo,Tahoma,sans-serif}
+    header{background:#fff;border-bottom:1px solid #e4e9ee;padding:12px 18px}header a{color:#06573a;font-weight:800;text-decoration:none}
+    main{max-width:760px;margin:28px auto;padding:0 16px}.card{background:#fff;border:1px solid #e4e9ee;border-radius:16px;padding:20px;margin-bottom:16px}
+    label{display:grid;gap:4px;margin:12px 0;font-weight:700}input,select,textarea,button{width:100%;padding:11px 12px;border:1px solid #e4e9ee;border-radius:10px;font:inherit}
+    textarea{min-height:110px}#legal-consent{width:auto;margin-inline-end:6px}button{background:#0a7d4f;color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.6}
+    .note{background:#fff8e1;border-right:4px solid #d97706;padding:12px;border-radius:8px}.item{border-top:1px solid #e4e9ee;padding:12px 0}.muted{color:#667585;font-size:14px}
+    [hidden]{display:none!important}.status{min-height:24px;color:#a33}
+  </style>
+</head>
+<body>
+  <header><a href="index.html">حياك | الرئيسية</a></header>
+  <main>
+    <section class="card">
+      <h1>المساعد القانوني</h1>
+      <label>اللغة
+        <select id="legal-language"><option value="ar">العربية</option><option value="en">English</option></select>
+      </label>
+      <p class="note" id="disclaimer"></p>
+      <p class="muted">الطلبات خاصة بحسابك، ولا تُسند إلى محامٍ إلا إذا كان معتمداً وموثق الترخيص.</p>
+      <p class="muted"><a href="legal-notices.html?doc=legal_services" target="_blank" rel="noopener">الشروط والتنبيهات القانونية | Legal terms and notices</a></p>
+      <div id="auth-gate" hidden>سجّل الدخول أولاً لإرسال طلب قانوني. <a href="account.html?next=legal">الذهاب إلى حسابي</a></div>
+      <form id="request-form" hidden>
+        <label>نوع الخدمة<select id="category">
+          <option value="case">ملف قانوني / قضية</option><option value="contract">عقود</option>
+          <option value="poa">توكيل</option><option value="renewal">تجديد / انتهاء مستند</option>
+          <option value="rental_dispute">نزاع إيجاري</option>
+        </select></label>
+        <label>عنوان موجز<input id="title" maxlength="160" required></label>
+        <label>التفاصيل<textarea id="description" maxlength="4000"></textarea></label>
+        <label><span><input id="legal-consent" type="checkbox" required><span id="consent-copy"> أقر بأن حياك منصة ربط وليست مكتب محاماة، وأن إرسال الطلب لا ينشئ علاقة محامٍ وموكل.</span></span></label>
+        <button id="submit" type="submit">إرسال طلب خاص</button><div class="status" id="status" role="status"></div>
+      </form>
+    </section>
+    <section class="card" id="requests-card" hidden><h2>طلباتي القانونية</h2><div id="requests"></div></section>
+  </main>
+  <script type="module">
+    import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {app} from "./common.js?v=7";
+    import {LEGAL_MODULES,createLegalRequest,listMyLegalRequests} from "./legal.js?v=1";
+    import {legalDocumentText} from "./legal-documents.js?v=1";
+    const auth=getAuth(app),$=id=>document.getElementById(id);
+    $('legal-language').onchange=()=>{
+      const language=$('legal-language').value;
+      const notice=legalDocumentText('legal_services',language);
+      document.documentElement.lang=language;
+      document.documentElement.dir=language==='ar'?'rtl':'ltr';
+      $('disclaimer').textContent=notice.sections.join(' ');
+      $('consent-copy').textContent=language==='ar'
+        ?' أقر بأن حياك منصة ربط وليست مكتب محاماة، وأن إرسال الطلب لا ينشئ علاقة محامٍ وموكل.'
+        :' I understand Hayak is a connection platform, not a law firm, and this request does not create an attorney-client relationship.';
+      $('submit').textContent=language==='ar'?'إرسال طلب خاص':'Submit private request';
+    };
+    $('legal-language').onchange();
+    $('request-form').onsubmit=async event=>{
+      event.preventDefault();$('submit').disabled=true;$('status').textContent='';
+      try{
+        const id=await createLegalRequest({category:$('category').value,title:$('title').value,
+          description:$('description').value,language:$('legal-language').value,
+          acceptedDisclaimer:$('legal-consent').checked});
+        $('request-form').reset();$('status').textContent=`تم استلام الطلب (${id}).`;
+        await renderRequests();
+      }catch(error){$('status').textContent='تعذر إرسال الطلب. تحقق من تسجيل الدخول وصلاحيات Firestore.';}
+      finally{$('submit').disabled=false;}
+    };
+    async function renderRequests(){
+      try{
+        const items=await listMyLegalRequests();
+        $('requests').innerHTML=items.map(x=>`<article class="item"><b>${LEGAL_MODULES[x.category].label}</b> — ${escapeHtml(x.title)}<div class="muted">${escapeHtml(x.status)} · ${escapeHtml(x.description||'')}</div></article>`).join('')||'<p class="muted">لا توجد طلبات بعد.</p>';
+      }catch(error){$('requests').textContent='تعذر تحميل الطلبات القانونية.';}
+    }
+    function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
+    onAuthStateChanged(auth,async user=>{
+      $('auth-gate').hidden=!!user;$('request-form').hidden=!user;$('requests-card').hidden=!user;
+      if(user)await renderRequests();
+    });
+  </script>
+</body>
+</html>

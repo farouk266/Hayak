@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>تذكيراتي | حياك</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#14202b;font:16px Cairo,Tahoma,sans-serif}
+    header{background:#fff;border-bottom:1px solid #e4e9ee;padding:12px 18px}header a{color:#06573a;font-weight:800;text-decoration:none}
+    main{max-width:760px;margin:28px auto;padding:0 16px}.card{background:#fff;border:1px solid #e4e9ee;border-radius:16px;padding:20px;margin-bottom:16px}
+    label{display:grid;gap:4px;margin:12px 0;font-weight:700}input,select,button{width:100%;padding:11px 12px;border:1px solid #e4e9ee;border-radius:10px;font:inherit}
+    button{background:#0a7d4f;color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.6}
+    .item{border-top:1px solid #e4e9ee;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+    .item button{width:auto;background:#64748b;padding:6px 12px}.muted{color:#667585;font-size:14px}
+    [hidden]{display:none!important}.status{min-height:24px;color:#a33}
+  </style>
+</head>
+<body>
+  <header><a href="index.html">حياك | الرئيسية</a></header>
+  <main>
+    <section class="card">
+      <h1>تذكيراتي</h1>
+      <p class="muted">سجّل مواعيد الإيجار والفواتير والامتحانات والصيانة ضمن ملفك الخاص.</p>
+      <div id="auth-gate" hidden>سجّل الدخول أولاً. <a href="account.html">الذهاب إلى حسابي</a></div>
+      <form id="reminder-form" hidden>
+        <label>نوع الموعد<select id="kind">
+          <option value="rent_due">استحقاق إيجار</option><option value="bill_due">فاتورة</option>
+          <option value="exam">امتحان</option><option value="maintenance">صيانة</option>
+        </select></label>
+        <label>العنوان<input id="summary" maxlength="240" required></label>
+        <label>التاريخ<input id="due-at" type="date" required></label>
+        <button id="save" type="submit">حفظ التذكير</button><div class="status" id="status" role="status"></div>
+      </form>
+    </section>
+    <section class="card" id="list-card" hidden><h2>المواعيد المسجلة</h2><div id="list"></div></section>
+  </main>
+  <script type="module">
+    import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {collection,getDocs,query,where,doc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import {app,db} from "./common.js?v=7";
+    import {syncContextReminder} from "./reminders.js?v=1";
+    const auth=getAuth(app),$=id=>document.getElementById(id);
+    const labels={rent_due:'استحقاق إيجار',bill_due:'فاتورة',exam:'امتحان',maintenance:'صيانة'};
+    let user=null;
+    $('reminder-form').onsubmit=async event=>{
+      event.preventDefault();$('save').disabled=true;$('status').textContent='';
+      try{
+        await syncContextReminder({ownerUid:user.uid,kind:$('kind').value,source:'manual',
+          resourceId:crypto.randomUUID(),dueAt:$('due-at').value,summary:$('summary').value});
+        $('reminder-form').reset();await render();
+      }catch(error){$('status').textContent='تعذر حفظ التذكير. تحقق من صلاحيات Firestore.';}
+      finally{$('save').disabled=false;}
+    };
+    $('list').onclick=async event=>{
+      const button=event.target.closest('[data-dismiss]');if(!button)return;
+      button.disabled=true;
+      try{await updateDoc(doc(db,'reminders',button.dataset.dismiss),{status:'dismissed',updatedAt:serverTimestamp()});await render();}
+      catch(error){button.disabled=false;$('status').textContent='تعذر تحديث حالة التذكير.';}
+    };
+    async function render(){
+      const snapshot=await getDocs(query(collection(db,'reminders'),where('ownerUid','==',user.uid)));
+      const items=snapshot.docs.map(item=>({id:item.id,...item.data()}))
+        .filter(item=>item.status!=='cancelled')
+        .sort((a,b)=>(a.dueAt?.seconds||0)-(b.dueAt?.seconds||0));
+      $('list').innerHTML=items.map(item=>`<article class="item"><div><b>${escapeHtml(item.summary)}</b><div class="muted">${labels[item.kind]||'موعد'} · ${item.dueAt?.toDate?.().toLocaleDateString('ar-EG')||''} · ${item.status==='dismissed'?'مكتمل':'قادم'}</div></div>${item.status==='dismissed'?'':`<button data-dismiss="${escapeHtml(item.id)}" type="button">تم</button>`}</article>`).join('')||'<p class="muted">لا توجد مواعيد مسجلة.</p>';
+    }
+    function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
+    onAuthStateChanged(auth,async value=>{
+      user=value;$('auth-gate').hidden=!!user;$('reminder-form').hidden=!user;$('list-card').hidden=!user;
+      if(user)try{await render();}catch(error){$('status').textContent='تعذر تحميل التذكيرات.';}
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function admin() {
+      return request.auth != null && (
+        request.auth.token.email in ["farooq8153@gmail.com"] ||
+        request.auth.token.role in ["admin", "super_admin"]
+      );
+    }
+
+    function me(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function hasPermission(permission) {
+      return request.auth != null
+        && request.auth.token.permissions is list
+        && permission in request.auth.token.permissions;
+    }
+
+    function canManageGovernorate(governorate) {
+      return admin() || (request.auth != null
+        && request.auth.token.role == 'governorate_admin'
+        && request.auth.token.governorate == governorate);
+    }
+
+    function canManageScopedResource(permission, governorate) {
+      return admin() || (hasPermission(permission)
+        && request.auth.token.governorate == governorate);
+    }
+
+    function isLicensedLawyer(uid) {
+      return exists(/databases/$(db)/documents/providers/$(uid))
+        && get(/databases/$(db)/documents/providers/$(uid)).data.approved == true
+        && get(/databases/$(db)/documents/providers/$(uid)).data.lawyerVerified == true
+        && get(/databases/$(db)/documents/providers/$(uid)).data.type in ['lawyer', 'law_firm'];
+    }
+
+    function hasPartnerAgreement(uid) {
+      return existsAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/partner_agreement_v1)
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/partner_agreement_v1).data.accepted == true
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/partner_agreement_v1).data.ownerUid == uid
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/partner_agreement_v1).data.type == 'partner_agreement'
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/partner_agreement_v1).data.version == 'partner_agreement_v1';
+    }
+
+    function hasLegalServicesConsent(uid) {
+      return existsAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/legal_services_v1)
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/legal_services_v1).data.accepted == true
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/legal_services_v1).data.ownerUid == uid
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/legal_services_v1).data.type == 'legal_services_disclaimer'
+        && getAfter(/databases/$(db)/documents/consent_logs/$(uid)/entries/legal_services_v1).data.version == 'legal_services_v1';
+    }
+
+    function validConsent(uid, entryId) {
+      return request.resource.data.keys().hasOnly([
+          'ownerUid','type','version','language','accepted','contextId','createdAt'
+        ])
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.language in ['ar','en']
+        && request.resource.data.accepted == true
+        && request.resource.data.createdAt == request.time
+        && (
+          (entryId == 'partner_agreement_v1'
+            && request.resource.data.version == entryId
+            && request.resource.data.type == 'partner_agreement')
+          || (entryId == 'legal_services_v1'
+            && request.resource.data.version == entryId
+            && request.resource.data.type == 'legal_services_disclaimer')
+          || (entryId != 'partner_agreement_v1'
+            && entryId != 'legal_services_v1'
+            && request.resource.data.contextId is string
+            && ((request.resource.data.version == 'partner_agreement_v1'
+              && request.resource.data.type == 'partner_agreement')
+              || (request.resource.data.version == 'legal_services_v1'
+                && request.resource.data.type == 'legal_services_disclaimer')))
+        );
+    }
+
+    function pendingMine() {
+      return me(request.resource.data.ownerId)
+        && request.resource.data.active == false
+        && request.resource.data.status == 'pending'
+        && !('phone' in request.resource.data)
+        && request.resource.data.providerName == get(/databases/$(db)/documents/providers/$(request.auth.uid)).data.name;
+    }
+
+    function validClientReview() {
+      return request.resource.data.keys().hasOnly([
+          'providerId','providerName','listingId','orderRef','rating',
+          'reviewerName','comment','source','approved','createdAt'
+        ])
+        && request.resource.data.providerId is string
+        && request.resource.data.providerId.size() > 0
+        && request.resource.data.providerId.size() <= 128
+        && exists(/databases/$(db)/documents/providers/$(request.resource.data.providerId))
+        && get(/databases/$(db)/documents/providers/$(request.resource.data.providerId)).data.approved == true
+        && request.resource.data.providerName == get(/databases/$(db)/documents/providers/$(request.resource.data.providerId)).data.name
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 128
+        && request.resource.data.orderRef is string
+        && request.resource.data.orderRef.size() <= 80
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.reviewerName is string
+        && request.resource.data.reviewerName.size() > 0
+        && request.resource.data.reviewerName.size() <= 80
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() > 0
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.source == 'client'
+        && request.resource.data.approved == false
+        && request.resource.data.createdAt is timestamp;
+    }
+
+    function canReadLegal(data) {
+      return admin() || me(data.ownerUid)
+        || (request.auth != null
+          && request.auth.uid == data.assignedLawyerUid
+          && isLicensedLawyer(request.auth.uid));
+    }
+
+    function validLegalCreate() {
+      return request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'ownerUid','assignedLawyerUid','title','description','category','status',
+          'createdAt','updatedAt','updatedBy','dueAt','lawyerNotes'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.assignedLawyerUid is string
+        && (request.resource.data.assignedLawyerUid == ''
+          || isLicensedLawyer(request.resource.data.assignedLawyerUid))
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 4000
+        && request.resource.data.category in [
+          'case','contract','poa','renewal','rental_dispute'
+        ]
+        && hasLegalServicesConsent(request.auth.uid)
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+    }
+
+    function validLegalUpdate() {
+      return request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.assignedLawyerUid == resource.data.assignedLawyerUid
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && (
+          (me(resource.data.ownerUid)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['title','description','dueAt','updatedAt','updatedBy']))
+          || (request.auth != null
+            && request.auth.uid == resource.data.assignedLawyerUid
+            && isLicensedLawyer(request.auth.uid)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status','lawyerNotes','updatedAt','updatedBy']))
+        );
+    }
+
+    function legalModule(module) {
+      return module in [
+        'legal_cases','legal_contracts','legal_poa','legal_renewals','legal_rental_disputes'
+      ];
+    }
+
+    function auditParentChanged(module, recordId) {
+      return existsAfter(/databases/$(db)/documents/$(module)/$(recordId))
+        && getAfter(/databases/$(db)/documents/$(module)/$(recordId)).data.updatedAt == request.time
+        && getAfter(/databases/$(db)/documents/$(module)/$(recordId)).data.updatedBy == request.auth.uid
+        && (getAfter(/databases/$(db)/documents/$(module)/$(recordId)).data.ownerUid == request.auth.uid
+          || (getAfter(/databases/$(db)/documents/$(module)/$(recordId)).data.assignedLawyerUid == request.auth.uid
+            && isLicensedLawyer(request.auth.uid)));
+    }
+
+    function validLegalAudit() {
+      return request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'module','recordId','action','actorUid','createdAt'
+        ])
+        && legalModule(request.resource.data.module)
+        && request.resource.data.recordId is string
+        && request.resource.data.action in ['created','updated']
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && auditParentChanged(request.resource.data.module, request.resource.data.recordId);
+    }
+
+    function canReadLegalAudit(data) {
+      return admin() || (legalModule(data.module)
+        && exists(/databases/$(db)/documents/$(data.module)/$(data.recordId))
+        && canReadLegal(get(/databases/$(db)/documents/$(data.module)/$(data.recordId)).data));
+    }
+
+    match /listings/{id} {
+      allow read: if resource.data.active == true || admin()
+        || (request.auth != null && resource.data.ownerId == request.auth.uid);
+      allow create: if admin() || pendingMine();
+      allow update: if admin() || (me(resource.data.ownerId) && pendingMine());
+      allow delete: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+    }
+
+    match /providers/{uid} {
+      allow get: if me(uid) || admin() || resource.data.approved == true;
+      allow list: if admin();
+      allow create: if admin() || (me(uid) && request.resource.data.approved == false
+        && !('ratingAvg' in request.resource.data) && !('ratingCount' in request.resource.data)
+        && !('lawyerVerified' in request.resource.data)
+        && hasPartnerAgreement(uid));
+      allow update: if admin() || (me(uid)
+        && request.resource.data.approved == resource.data.approved
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['ratingAvg','ratingCount','lawyerVerified'])
+        && hasPartnerAgreement(uid));
+      allow delete: if admin();
+    }
+
+    match /reviews/{id} {
+      allow read: if admin() || resource.data.approved == true;
+      allow create: if admin() || validClientReview();
+      allow update, delete: if admin();
+    }
+
+    match /private/{uid} {
+      allow read, write: if admin() || me(uid);
+    }
+
+    match /listing_private/{id} {
+      allow read, write: if admin();
+    }
+
+    match /requests/{id} {
+      allow create: if request.resource.data.status == 'new'
+        && request.resource.data.ref == id
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
+        && request.resource.data.details is string && request.resource.data.details.size() <= 1000
+        && request.resource.data.address is string && request.resource.data.address.size() <= 200
+        && request.resource.data.keys().hasOnly([
+          'ref','status','name','phone','address','date','details','cat','sub',
+          'listingId','listingTitle','providerId','createdAt'
+        ]);
+      allow read, update, delete: if admin();
+    }
+
+    match /loyalty/{id} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+
+    match /deals/{id} {
+      allow read, write: if admin();
+    }
+
+    match /users/{uid} {
+      allow read: if me(uid) || admin();
+      allow create: if me(uid) && !('roles' in request.resource.data);
+      allow update: if admin() || (me(uid)
+        && request.resource.data.roles == resource.data.roles);
+      allow delete: if admin();
+    }
+
+    match /properties/{id} {
+      allow read: if admin() || (request.auth != null
+        && (resource.data.ownerId == request.auth.uid || resource.data.brokerId == request.auth.uid));
+      allow create: if admin() || (request.auth != null
+        && request.resource.data.ownerId == request.auth.uid);
+      allow update: if admin() || (request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId);
+      allow delete: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+    }
+
+    match /property_maintenance/{id} {
+      allow read: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+      allow create, update: if admin() || (request.auth != null
+        && request.resource.data.ownerId == request.auth.uid);
+      allow delete: if admin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+    }
+
+    match /reminders/{id} {
+      allow read: if admin() || me(resource.data.ownerUid);
+      allow create: if me(request.resource.data.ownerUid)
+        && request.resource.data.kind in ['rent_due','bill_due','exam','maintenance']
+        && request.resource.data.status in ['scheduled','cancelled']
+        && ((request.resource.data.status == 'scheduled' && request.resource.data.dueAt is timestamp)
+          || (request.resource.data.status == 'cancelled' && request.resource.data.dueAt == null))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if me(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.status in ['scheduled','cancelled','dismissed']
+        && ((request.resource.data.status == 'scheduled' && request.resource.data.dueAt is timestamp)
+          || (request.resource.data.status != 'scheduled' && request.resource.data.dueAt == null)
+          || request.resource.data.dueAt is timestamp)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if admin() || me(resource.data.ownerUid);
+    }
+
+    match /context_graph/{id} {
+      allow read: if admin() || me(resource.data.ownerUid);
+      allow create: if me(request.resource.data.ownerUid)
+        && request.resource.data.kind in ['rent_due','bill_due','exam','maintenance']
+        && request.resource.data.status in ['active','inactive']
+        && ((request.resource.data.status == 'active' && request.resource.data.dueAt is timestamp)
+          || (request.resource.data.status == 'inactive' && request.resource.data.dueAt == null))
+        && request.resource.data.updatedAt == request.time;
+      allow update: if me(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.status in ['active','inactive']
+        && ((request.resource.data.status == 'active' && request.resource.data.dueAt is timestamp)
+          || (request.resource.data.status == 'inactive' && request.resource.data.dueAt == null))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if admin() || me(resource.data.ownerUid);
+    }
+
+    match /reminder_queue/{id} {
+      allow create: if me(request.resource.data.ownerUid)
+        && request.resource.data.keys().hasOnly([
+          'ownerUid','kind','reminderId','dueAt','status','deliveryKey','createdAt'
+        ])
+        && request.resource.data.kind in ['rent_due','bill_due','exam','maintenance']
+        && request.resource.data.reminderId is string
+        && request.resource.data.status == 'pending'
+        && request.resource.data.dueAt is timestamp
+        && request.resource.data.deliveryKey is string
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(db)/documents/reminders/$(request.resource.data.reminderId))
+        && getAfter(/databases/$(db)/documents/reminders/$(request.resource.data.reminderId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(db)/documents/reminders/$(request.resource.data.reminderId)).data.kind == request.resource.data.kind
+        && getAfter(/databases/$(db)/documents/reminders/$(request.resource.data.reminderId)).data.status == 'scheduled'
+        && getAfter(/databases/$(db)/documents/reminders/$(request.resource.data.reminderId)).data.dueAt == request.resource.data.dueAt;
+      allow read, update, delete: if admin();
+    }
+
+    match /governorate_settings/{governorate} {
+      allow read: if admin() || (request.auth != null
+        && request.auth.token.role == 'governorate_admin'
+        && request.auth.token.governorate == governorate
+        && resource.data.governorate == governorate);
+      allow create, update: if canManageGovernorate(governorate)
+        && request.resource.data.keys().hasOnly(['governorate','settings','updatedAt','updatedBy'])
+        && request.resource.data.governorate == governorate
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if admin();
+    }
+
+    match /staff_roles/{uid} {
+      allow read: if admin() || me(uid);
+      allow write: if admin();
+    }
+
+    match /legal_cases/{id} {
+      allow read: if canReadLegal(resource.data);
+      allow create: if validLegalCreate() && request.resource.data.category == 'case';
+      allow update: if validLegalUpdate();
+      allow delete: if admin();
+    }
+
+    match /legal_contracts/{id} {
+      allow read: if canReadLegal(resource.data);
+      allow create: if validLegalCreate() && request.resource.data.category == 'contract';
+      allow update: if validLegalUpdate();
+      allow delete: if admin();
+    }
+
+    match /legal_poa/{id} {
+      allow read: if canReadLegal(resource.data);
+      allow create: if validLegalCreate() && request.resource.data.category == 'poa';
+      allow update: if validLegalUpdate();
+      allow delete: if admin();
+    }
+
+    match /legal_renewals/{id} {
+      allow read: if canReadLegal(resource.data);
+      allow create: if validLegalCreate() && request.resource.data.category == 'renewal';
+      allow update: if validLegalUpdate();
+      allow delete: if admin();
+    }
+
+    match /legal_rental_disputes/{id} {
+      allow read: if canReadLegal(resource.data);
+      allow create: if validLegalCreate() && request.resource.data.category == 'rental_dispute';
+      allow update: if validLegalUpdate();
+      allow delete: if admin();
+    }
+
+    match /audit_logs/{id} {
+      allow read: if canReadLegalAudit(resource.data);
+      allow create: if validLegalAudit();
+      allow update, delete: if false;
+    }
+
+    match /legal_audit/{id} {
+      allow read: if canReadLegalAudit(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    match /consent_logs/{uid}/entries/{entryId} {
+      allow read: if admin() || me(uid);
+      allow create: if me(uid) && validConsent(uid, entryId);
+      allow update, delete: if false;
+    }
+  }
+}

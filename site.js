@@ -1,5 +1,5 @@
 import {collection,query,where,getDocs,doc,getDoc,setDoc,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=6";
+import {db,wa,$,esc,okUrl,store,lang,T,CATS,catName,subName,subOptions,catOptions,typeName,currencyOptions,setUserCurrency,formatPrice,normalizeDigits} from "./common.js?v=7";
 
 document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';
 if(lang==='en'){
@@ -36,20 +36,26 @@ function view(){
   if(sort!=='new') L=[...L].sort((a,b)=>{const A=num(a.price),B=num(b.price);if(isNaN(A))return 1;if(isNaN(B))return -1;return sort==='lo'?A-B:B-A;});
   $('count').textContent=L.length?T(`${L.length} إعلان`,`${L.length} listings`):'';
   if(!L.length){$('grid').innerHTML=`<div class="empty">${T('لا توجد إعلانات مطابقة حالياً. يمكنك إرسال طلبك وسيبحث فريقنا عن المناسب لك.','No matching listings yet. Send a request and our team will look for you.')}<br><br><button class="btn g" data-req="">${T('أرسل طلبك','Send a request')}</button></div>`;return;}
-  $('grid').innerHTML=L.map(x=>{const im=imgsOf(x),i=items.indexOf(x);return `<article class="item" data-i="${i}">
+  $('grid').innerHTML=L.map(x=>{const im=imgsOf(x),i=items.indexOf(x),contact=listingWhatsApp(x);return `<article class="item" data-i="${i}">
     <div class="ph">${im[0]?`<img src="${esc(opt(im[0],600))}" alt="${esc(x.title)}" loading="lazy">`:CATS[x.cat]?.ic||'📌'}<span class="tag">${esc(x.sub?subName(x.cat,x.sub):catName(x.cat))}</span></div>
     <div class="body"><h3>${esc(x.title)}</h3>${x.price?`<div class="price">${formatPrice(x.price)}</div>`:''}<div class="mu">${x.city?'📍 '+esc(x.city):''}</div>
     ${x.ownerId?`<a class="link" href="?p=${encodeURIComponent(x.ownerId)}">${esc(x.providerName||T('صفحة الشريك','Partner page'))}</a>`:''}
-    <div class="row"><button class="btn g" data-open="${i}">${T('التفاصيل','Details')}</button><button class="btn" data-req="${i}">${T('اطلب','Request')}</button></div></div></article>`;}).join('');
+    <div class="row"><button class="btn g" data-open="${i}">${T('التفاصيل','Details')}</button><button class="btn" data-req="${i}">${T('اطلب','Request')}</button>${contact?`<a class="btn" href="${esc(contact)}" target="_blank" rel="noopener">${T('واتساب الإعلان','Listing WhatsApp')}</a>`:''}</div></div></article>`;}).join('');
+}
+function listingWhatsApp(x){
+  const phone=digits(x.whatsapp||'').replace(/\D/g,'');
+  if(phone.length<8||phone.length>15)return '';
+  return `https://wa.me/${phone}?text=${encodeURIComponent(T(`السلام عليكم، أستفسر عن الإعلان: ${x.title}`,`Hello, I am interested in this listing: ${x.title}`))}`;
 }
 function show(html){$('mbox').innerHTML=`<button class="x" id="mx" aria-label="close">✕</button>`+html;$('modal').classList.add('on');document.body.style.overflow='hidden';$('mx').onclick=close;}
 function close(){$('modal').classList.remove('on');document.body.style.overflow='';}
 function details(i){
-  const x=items[i],im=imgsOf(x);
+  const x=items[i],im=imgsOf(x),contact=listingWhatsApp(x);
+  const notice=x.cat==='realestate'?'property_services':x.cat==='cars'?'vehicle_services':'';
   show(`<div class="main">${im[0]?`<img id="big" src="${esc(opt(im[0],1200))}" alt="">`:CATS[x.cat]?.ic||'📌'}</div>
     <div class="thumbs">${im.length>1?im.map(u=>`<img src="${esc(opt(u,200))}" data-full="${esc(opt(u,1200))}" alt="">`).join(''):''}</div>
     <div class="det"><span class="mu">${esc(catName(x.cat))}${x.city?' • '+esc(x.city):''}</span><h3>${esc(x.title)}</h3>${x.price?`<div class="price">${formatPrice(x.price)}</div>`:''}<div class="desc">${esc(x.desc||'')}</div>
-    <button class="btn" style="width:100%" data-req="${i}">${T('إرسال طلب','Send a request')}</button></div>`);
+    <button class="btn" style="width:100%" data-req="${i}">${T('إرسال طلب','Send a request')}</button>${contact?`<a class="btn" style="width:100%;margin-top:8px" href="${esc(contact)}" target="_blank" rel="noopener">${T('التواصل المباشر عبر واتساب','Contact this listing on WhatsApp')}</a>`:''}${notice?`<a class="link" style="display:block;margin-top:12px" href="legal-notices.html?doc=${notice}" target="_blank" rel="noopener">${T('اقرأ تنبيه الخدمة','Read the service notice')}</a>`:''}</div>`);
 }
 function requestForm(i){
   const x=i===''||i==null?null:items[+i];
