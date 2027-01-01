@@ -18,12 +18,13 @@
     .tabs button{background:#eef3f1;color:var(--dark)}.tabs button[aria-pressed=true]{background:var(--green);color:white}
     label{display:grid;gap:4px;margin:12px 0;font-weight:700}input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:500 15px Cairo,sans-serif}
     textarea{min-height:100px;resize:vertical}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row button,.row a{flex:1;text-align:center}
+    #partner-consent{width:auto;margin-inline-end:6px}
     [hidden]{display:none!important}.status{min-height:24px;margin-top:12px;color:#a33}.hint{font-size:13px}.badge{display:inline-block;background:#fff3cd;color:#755600;border-radius:99px;padding:3px 10px;font-size:13px}
     @media(max-width:520px){.card{padding:18px}.row{display:grid}}
   </style>
 </head>
 <body>
-  <header><a href="index.html">حياك | الرئيسية</a></header>
+  <header><a href="index.html">حياك | الرئيسية</a> · <a href="legal-notices.html">الشروط والسياسات</a></header>
   <main>
     <section class="card" id="auth-card">
       <h1>حساب حياك</h1>
@@ -57,6 +58,13 @@
         <label>المحافظة / المنطقة<input id="profile-city" maxlength="80"></label>
         <label>نبذة<textarea id="profile-bio" maxlength="1000"></textarea></label>
         <p class="hint" id="lawyer-note" hidden>يُتاح تقديم الخدمات القانونية بعد اعتماد الحساب والتحقق من الترخيص. لا تمثل المنصة مكتب محاماة ولا تقدم استشارة قانونية.</p>
+        <label id="partner-consent-wrap" class="hint">
+          <span><input id="partner-consent" type="checkbox" required> أوافق على اتفاقية الشريك.
+          <a href="legal-notices.html?doc=partner_agreement" target="_blank" rel="noopener">اقرأ الاتفاقية بالعربية أو الإنجليزية</a></span>
+        </label>
+        <label id="partner-consent-language-wrap" class="hint">لغة الموافقة
+          <select id="partner-consent-language"><option value="ar">العربية</option><option value="en">English</option></select>
+        </label>
         <div class="row"><button id="profile-save" type="submit">حفظ الملف</button><a class="button" href="properties.html">إدارة عقاراتي</a></div>
       </form>
       <div class="row"><button id="signout" type="button">تسجيل الخروج</button></div>
@@ -65,8 +73,9 @@
   </main>
   <script type="module">
     import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import {doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import {collection,doc,getDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {app,db} from "./common.js?v=7";
+    import {PARTNER_AGREEMENT_VERSION,consentDocumentPath,requiresPartnerAgreement} from "./permissions.js?v=1";
 
     const auth=getAuth(app),$=id=>document.getElementById(id);
     const next=new URLSearchParams(location.search).get('next');
@@ -83,7 +92,13 @@
     }
     $('login-tab').onclick=()=>setMode(false);
     $('register-tab').onclick=()=>setMode(true);
-    $('profile-type').onchange=()=>{$('lawyer-note').hidden=!['lawyer','law_firm'].includes($('profile-type').value);};
+    $('profile-type').onchange=()=>{
+      const type=$('profile-type').value;
+      $('lawyer-note').hidden=!['lawyer','law_firm'].includes(type);
+      $('partner-consent-wrap').hidden=!requiresPartnerAgreement(type);
+      $('partner-consent-language-wrap').hidden=!requiresPartnerAgreement(type);
+      $('partner-consent').required=requiresPartnerAgreement(type);
+    };
     $('auth-form').onsubmit=async event=>{
       event.preventDefault();
       $('auth-submit').disabled=true;
@@ -106,14 +121,30 @@
       $('profile-status').textContent='';
       try{
         const providerRef=doc(db,'providers',currentUser.uid),privateRef=doc(db,'private',currentUser.uid);
-        const [providerSnap,privateSnap]=await Promise.all([getDoc(providerRef),getDoc(privateRef)]);
+        const agreementRef=doc(db,...consentDocumentPath(currentUser.uid,PARTNER_AGREEMENT_VERSION));
+        const [providerSnap,privateSnap,agreementSnap]=await Promise.all([
+          getDoc(providerRef),getDoc(privateRef),getDoc(agreementRef)
+        ]);
         const previous=providerSnap.exists()?providerSnap.data():{};
         const name=$('profile-name').value.trim(),type=$('profile-type').value;
-        await Promise.all([
-          setDoc(providerRef,{name,type,city:$('profile-city').value.trim(),bio:$('profile-bio').value.trim(),
-            approved:providerSnap.exists()?previous.approved:false,updatedAt:serverTimestamp()}, {merge:true}),
-          setDoc(privateRef,{phone:$('profile-phone').value.trim(),email:currentUser.email||'',updatedAt:serverTimestamp()},{merge:true})
-        ]);
+        if(requiresPartnerAgreement(type)&&!$('partner-consent').checked){
+          $('profile-status').textContent='يجب الموافقة على اتفاقية الشريك قبل حفظ الملف.';
+          return;
+        }
+        const batch=writeBatch(db),now=serverTimestamp();
+        batch.set(providerRef,{name,type,city:$('profile-city').value.trim(),bio:$('profile-bio').value.trim(),
+          approved:providerSnap.exists()?previous.approved:false,updatedAt:now},{merge:true});
+        batch.set(privateRef,{phone:$('profile-phone').value.trim(),email:currentUser.email||'',updatedAt:now},{merge:true});
+        if(requiresPartnerAgreement(type)&&!agreementSnap.exists()){
+          batch.set(agreementRef,{ownerUid:currentUser.uid,type:'partner_agreement',
+            version:PARTNER_AGREEMENT_VERSION,language:$('partner-consent-language').value,
+            accepted:true,createdAt:now});
+          const consentEventRef=doc(collection(db,'consent_logs',currentUser.uid,'entries'));
+          batch.set(consentEventRef,{ownerUid:currentUser.uid,type:'partner_agreement',
+            version:PARTNER_AGREEMENT_VERSION,language:$('partner-consent-language').value,
+            accepted:true,contextId:'profile',createdAt:now});
+        }
+        await batch.commit();
         if(currentUser.displayName!==name)await updateProfile(currentUser,{displayName:name});
         $('profile-status').textContent='تم حفظ الملف الشخصي.';
       }catch(error){
@@ -130,8 +161,9 @@
       $('signed-in').textContent=user.email||'';
       $('profile-name').value=user.displayName||'';
       try{
-        const [providerSnap,privateSnap]=await Promise.all([
-          getDoc(doc(db,'providers',user.uid)),getDoc(doc(db,'private',user.uid))
+        const agreementRef=doc(db,...consentDocumentPath(user.uid,PARTNER_AGREEMENT_VERSION));
+        const [providerSnap,privateSnap,agreementSnap]=await Promise.all([
+          getDoc(doc(db,'providers',user.uid)),getDoc(doc(db,'private',user.uid)),getDoc(agreementRef)
         ]);
         if(providerSnap.exists()){
           const p=providerSnap.data();
@@ -140,7 +172,11 @@
           $('profile-city').value=p.city||'';
           $('profile-bio').value=p.bio||'';
           $('lawyer-note').hidden=!['lawyer','law_firm'].includes(p.type);
+          $('profile-type').onchange();
         }
+        $('partner-consent').checked=agreementSnap.exists();
+        if(agreementSnap.exists())$('partner-consent-language').value=agreementSnap.data().language||'ar';
+        else $('partner-consent-language').value=localStorage.getItem('hayak_lang')==='en'?'en':'ar';
         if(privateSnap.exists())$('profile-phone').value=privateSnap.data().phone||'';
       }catch(error){$('profile-status').textContent='تعذر تحميل بيانات الملف الشخصي.';}
     });

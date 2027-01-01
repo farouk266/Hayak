@@ -59,7 +59,9 @@
     };
     async function render(){
       const snapshot=await getDocs(query(collection(db,'reminders'),where('ownerUid','==',user.uid)));
-      const items=snapshot.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(a.dueAt?.seconds||0)-(b.dueAt?.seconds||0));
+      const items=snapshot.docs.map(item=>({id:item.id,...item.data()}))
+        .filter(item=>item.status!=='cancelled')
+        .sort((a,b)=>(a.dueAt?.seconds||0)-(b.dueAt?.seconds||0));
       $('list').innerHTML=items.map(item=>`<article class="item"><div><b>${escapeHtml(item.summary)}</b><div class="muted">${labels[item.kind]||'موعد'} · ${item.dueAt?.toDate?.().toLocaleDateString('ar-EG')||''} · ${item.status==='dismissed'?'مكتمل':'قادم'}</div></div>${item.status==='dismissed'?'':`<button data-dismiss="${escapeHtml(item.id)}" type="button">تم</button>`}</article>`).join('')||'<p class="muted">لا توجد مواعيد مسجلة.</p>';
     }
     function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}

@@ -51,10 +51,11 @@ function show(html){$('mbox').innerHTML=`<button class="x" id="mx" aria-label="c
 function close(){$('modal').classList.remove('on');document.body.style.overflow='';}
 function details(i){
   const x=items[i],im=imgsOf(x),contact=listingWhatsApp(x);
+  const notice=x.cat==='realestate'?'property_services':x.cat==='cars'?'vehicle_services':'';
   show(`<div class="main">${im[0]?`<img id="big" src="${esc(opt(im[0],1200))}" alt="">`:CATS[x.cat]?.ic||'📌'}</div>
     <div class="thumbs">${im.length>1?im.map(u=>`<img src="${esc(opt(u,200))}" data-full="${esc(opt(u,1200))}" alt="">`).join(''):''}</div>
     <div class="det"><span class="mu">${esc(catName(x.cat))}${x.city?' • '+esc(x.city):''}</span><h3>${esc(x.title)}</h3>${x.price?`<div class="price">${formatPrice(x.price)}</div>`:''}<div class="desc">${esc(x.desc||'')}</div>
-    <button class="btn" style="width:100%" data-req="${i}">${T('إرسال طلب','Send a request')}</button>${contact?`<a class="btn" style="width:100%;margin-top:8px" href="${esc(contact)}" target="_blank" rel="noopener">${T('التواصل المباشر عبر واتساب','Contact this listing on WhatsApp')}</a>`:''}</div>`);
+    <button class="btn" style="width:100%" data-req="${i}">${T('إرسال طلب','Send a request')}</button>${contact?`<a class="btn" style="width:100%;margin-top:8px" href="${esc(contact)}" target="_blank" rel="noopener">${T('التواصل المباشر عبر واتساب','Contact this listing on WhatsApp')}</a>`:''}${notice?`<a class="link" style="display:block;margin-top:12px" href="legal-notices.html?doc=${notice}" target="_blank" rel="noopener">${T('اقرأ تنبيه الخدمة','Read the service notice')}</a>`:''}</div>`);
 }
 function requestForm(i){
   const x=i===''||i==null?null:items[+i];

@@ -1,5 +1,6 @@
 /account /account.html 200
 /account/ /account.html 200
+/legal-notices /legal-notices.html 200
 /firestore.rules /404.html 404
 /*.rules /404.html 404
 /_firebase/* /404.html 404

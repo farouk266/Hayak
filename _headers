@@ -42,6 +42,15 @@
 /legal.js
   Cache-Control: no-cache
 
+/legal-documents.js
+  Cache-Control: no-cache
+
+/permissions.js
+  Cache-Control: no-cache
+
+/legal-notices.html
+  Cache-Control: no-cache
+
 /context-graph.js
   Cache-Control: no-cache
 

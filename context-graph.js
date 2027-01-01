@@ -1,4 +1,4 @@
-import {doc,serverTimestamp,getDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,doc,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import {db} from "./common.js?v=7";
 
 export const CONTEXT_KINDS=Object.freeze(['rent_due','bill_due','exam','maintenance']);
@@ -20,19 +20,18 @@ export async function syncContextReminder({ownerUid,kind,source,resourceId,dueAt
   const reminderRef=doc(db,'reminders',`${ownerUid}_${id}`);
   const contextRef=doc(db,'context_graph',`${ownerUid}_${id}`);
   const date=dateValue(dueAt);
-  if(!active||!date||!Number.isFinite(date.getTime())){
-    const [reminder,context]=await Promise.all([getDoc(reminderRef),getDoc(contextRef)]);
-    const batch=writeBatch(db);
-    if(reminder.exists())batch.delete(reminderRef);
-    if(context.exists())batch.delete(contextRef);
-    await batch.commit();
-    return;
-  }
+  if(active&&(!date||!Number.isFinite(date.getTime())))throw new Error('A valid dueAt is required');
 
+  const enabled=active&&!!date;
   const common={ownerUid,kind,source:String(source),resourceId:String(resourceId),
-    dueAt:date,summary:String(summary||'').slice(0,240),updatedAt:serverTimestamp()};
+    dueAt:enabled?date:null,summary:String(summary||'').slice(0,240),updatedAt:serverTimestamp()};
   const batch=writeBatch(db);
-  batch.set(reminderRef,{...common,status:'scheduled',createdAt:serverTimestamp()},{merge:true});
-  batch.set(contextRef,{...common,occurredAt:serverTimestamp()},{merge:true});
+  batch.set(reminderRef,{...common,status:enabled?'scheduled':'cancelled',createdAt:serverTimestamp()},{merge:true});
+  batch.set(contextRef,{...common,status:enabled?'active':'inactive',occurredAt:serverTimestamp()},{merge:true});
+  if(enabled){
+    const queueRef=doc(collection(db,'reminder_queue'));
+    batch.set(queueRef,{ownerUid,kind,reminderId:reminderRef.id,dueAt:date,status:'pending',
+      deliveryKey:`${ownerUid}:${id}:${date.toISOString()}`,createdAt:serverTimestamp()});
+  }
   await batch.commit();
 }
